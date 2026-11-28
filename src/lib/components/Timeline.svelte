@@ -59,6 +59,16 @@
 								<a href={timelineItem.url} target="_blank">{timelineItem.company}</a>
 							</h3>
 							<p>{timelineItem.title}</p>
+							{#if timelineItem.summary}
+								<p class="summary">{timelineItem.summary}</p>
+							{/if}
+							{#if timelineItem.highlights.length > 0}
+								<ul class="highlights">
+									{#each timelineItem.highlights as highlight, i (i)}
+										<li>{highlight}</li>
+									{/each}
+								</ul>
+							{/if}
 							<button
 								class="location"
 								onclick={() => selectLocation(timelineItem.coordinates)}
@@ -173,7 +183,7 @@
 	.timeline-item {
 		display: flex;
 		flex-direction: row;
-		align-items: center;
+		align-items: flex-start;
 		gap: 1rem;
 	}
 
@@ -181,6 +191,7 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
+		padding-top: 0.9rem;
 	}
 
 	.timeline-item .img-wrapper {
@@ -207,6 +218,23 @@
 
 	.timeline-item-right {
 		padding: 0.6rem 0;
+	}
+
+	.summary {
+		margin-top: 0.4rem;
+		color: var(--color-l);
+	}
+
+	.highlights {
+		margin: 0.3rem 0 0.4rem;
+		padding-left: 1.1rem;
+		font-size: 0.85em;
+		color: var(--color-muted);
+		line-height: 1.45;
+	}
+
+	.highlights li + li {
+		margin-top: 0.2rem;
 	}
 
 	.location {

@@ -14,7 +14,10 @@ const skills = defineCollection({
 		// `resumeName` replaces the display name on the resume; `excludeFromResume`
 		// drops the skill from the resume (e.g. to merge two skills into one label).
 		resumeName: z.string().optional(),
-		excludeFromResume: z.boolean().optional()
+		excludeFromResume: z.boolean().optional(),
+		// Site-only: hides the skill from the Technologies grid while keeping it on
+		// the resume (e.g. baseline tools that help with resume keyword matching).
+		excludeFromSite: z.boolean().optional()
 	})
 });
 

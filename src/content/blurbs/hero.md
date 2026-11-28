@@ -1,7 +1,6 @@
 ---
 ---
 
-I'm a full-stack engineer at [UKG](https://www.ukg.com/), where I build privacy-preserving workforce benchmarks on a BigQuery and Dataform data platform. Before that I spent two-plus years at [Auburn University Campus Web Solutions](https://cws.auburn.edu/cws) — starting as a co-op during undergrad and staying on full-time — shipping and maintaining ASP.NET applications across the university.
+I'm a software engineer at [UKG](https://www.ukg.com/), where I build the Workforce Intelligence Hub — a BigQuery and Dataform platform that turns workforce data from 10,000+ enterprise tenants into anonymized industry benchmarks. Before that I was at [Auburn University Campus Web Solutions](https://cws.auburn.edu/cws), starting as a co-op during undergrad and staying on full-time, where I led the migration of 79 production ASP.NET apps and 60+ databases to modern infrastructure ahead of deadline.
 
-I'm a fast learner, and I gravitate toward the work other people tend to avoid: internal tooling, automating the tedious parts of the SDLC, and chasing down the production bugs nobody can reproduce. I care a lot about code quality — I review thoroughly, I document what I build, and I help new developers get up to speed.
-Outside of work, I'm usually building something small for the fun of it.
+I'm drawn to the unglamorous work that makes teams faster: developer tooling, CI/CD, and the production bugs nobody can reproduce. I review thoroughly, document what I build, and help new developers get up to speed. Most of my side projects start as a fix for something that annoyed me at work.

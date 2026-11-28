@@ -7,4 +7,6 @@ export interface TimelineItem {
 	url: string;
 	location: string;
 	coordinates: { lat: number; lng: number };
+	summary?: string;
+	highlights: string[];
 }

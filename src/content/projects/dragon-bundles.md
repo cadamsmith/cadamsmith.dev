@@ -7,6 +7,6 @@ resumeTechnologies: ['C#', 'ASP.NET', 'NuGet']
 githubUrl: 'https://github.com/cadamsmith/dragon-bundles'
 liveUrl: 'https://www.nuget.org/packages/DragonBundles'
 liveLabel: 'NuGet'
-order: 0
+order: 1
 includeInResume: true
 ---
