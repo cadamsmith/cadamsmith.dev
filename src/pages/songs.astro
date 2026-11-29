@@ -8,7 +8,11 @@ const songs = songEntries
 		title: entry.data.title,
 		artist: entry.data.artist,
 		enabled: entry.data.enabled,
-		embedUrl: entry.data.youtubeEmbedUrl
+		// Privacy-enhanced embed host: no third-party cookies until playback.
+		embedUrl: entry.data.youtubeEmbedUrl.replace(
+			'https://www.youtube.com/embed/',
+			'https://www.youtube-nocookie.com/embed/'
+		)
 	}))
 	.sort((a, b) => a.title.localeCompare(b.title));
 ---
@@ -108,7 +112,7 @@ const songs = songEntries
 		font-weight: 600;
 		letter-spacing: 0.05em;
 		text-transform: uppercase;
-		font-family: 'JetBrains Mono', monospace;
+		font-family: var(--font-mono);
 		padding: 0.25em 0.5em;
 		border-radius: 0.25em;
 	}

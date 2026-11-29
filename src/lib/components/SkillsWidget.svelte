@@ -1,50 +1,63 @@
 <script lang="ts">
-	import type { Skill } from '$lib/types/Skill';
-	import SkillBadge from './SkillBadge.svelte';
+	import type { Snippet } from 'svelte';
 
-	let { skills } = $props<{ skills: Skill[] }>();
+	// The badges are server-rendered once per group and passed in as children
+	// (`[data-group]` elements, non-default groups `hidden`); this island only owns
+	// the tabs and toggles which group is shown. Keeping the badges out of props
+	// avoids shipping every skill's inline SVG twice (HTML + island props).
+	let { groups, children }: { groups: string[]; children?: Snippet } = $props();
 
-	// Display order for the group tabs (mirrors the resume's group order).
-	const GROUP_ORDER = ['Languages', 'Frameworks & Libraries', 'Data & Cloud', 'Tools'];
-	const groupRank = (group: string) => {
-		const index = GROUP_ORDER.indexOf(group);
-		return index === -1 ? GROUP_ORDER.length : index;
-	};
+	// svelte-ignore state_referenced_locally
+	let currentGroup = $state(groups[0] ?? '');
+	let listEl = $state<HTMLDivElement>();
 
-	const groups = $derived(
-		[...new Set(skills.map((s: Skill) => s.group))].sort(
-			(a, b) => groupRank(a) - groupRank(b)
-		)
-	);
-
-	let currentGroup = $state(
-		GROUP_ORDER.find((g) => skills.some((s: Skill) => s.group === g)) ??
-			skills[0]?.group ??
-			''
-	);
-	const visibleSkills = $derived(skills.filter((s: Skill) => s.group === currentGroup));
+	$effect(() => {
+		for (const el of listEl?.querySelectorAll<HTMLElement>('[data-group]') ?? []) {
+			el.hidden = el.dataset.group !== currentGroup;
+		}
+	});
 
 	// Sliding indicator under the active tab.
 	let tabEls = $state<HTMLButtonElement[]>([]);
 	let indicator = $state({ left: 0, width: 0 });
+	// Until the indicator is measured (server HTML, pre-hydration) the active tab
+	// paints its own identical pill, so there's nothing to pop or slide in.
+	let measured = $state(false);
+	// Only slide when the user switches tabs; initial placement, font-swap and
+	// resize re-measures snap into place instead of animating.
+	let animate = $state(false);
+
+	function select(group: string): void {
+		animate = true;
+		currentGroup = group;
+	}
 
 	$effect(() => {
 		const index = groups.indexOf(currentGroup);
 		const move = () => {
 			const el = tabEls[index];
-			if (el) indicator = { left: el.offsetLeft, width: el.offsetWidth };
+			if (!el) return;
+			indicator = { left: el.offsetLeft, width: el.offsetWidth };
+			measured = true;
+		};
+		const snap = () => {
+			animate = false;
+			move();
 		};
 		move();
-		// Web-font swap and viewport changes shift tab widths — re-measure.
-		document.fonts?.ready.then(move);
-		window.addEventListener('resize', move);
-		return () => window.removeEventListener('resize', move);
+		// Web-font swap and viewport changes shift tab widths — re-measure. Only wait
+		// on fonts while they're still loading: once loaded, `ready` resolves at once
+		// and would cancel a click's slide mid-flight.
+		if (document.fonts && document.fonts.status !== 'loaded')
+			document.fonts.ready.then(snap);
+		window.addEventListener('resize', snap);
+		return () => window.removeEventListener('resize', snap);
 	});
 </script>
 
 <div class="skills">
 	<div class="switcher" role="group" aria-label="Filter skills by group">
-		<div class="rail">
+		<div class="rail" class:measured class:animate>
 			{#each groups as group, i (group)}
 				<button
 					bind:this={tabEls[i]}
@@ -52,7 +65,7 @@
 					class="tab"
 					class:active={group === currentGroup}
 					aria-pressed={group === currentGroup}
-					onclick={() => (currentGroup = group)}
+					onclick={() => select(group)}
 				>
 					{group}
 				</button>
@@ -65,10 +78,8 @@
 		</div>
 	</div>
 
-	<div class="skills-list">
-		{#each visibleSkills as skill (skill.name)}
-			<SkillBadge {skill} selected={true} />
-		{/each}
+	<div bind:this={listEl}>
+		{@render children?.()}
 	</div>
 </div>
 
@@ -138,27 +149,45 @@
 		box-shadow:
 			inset 0 0 0 1px rgba(96, 208, 255, 0.22),
 			0 4px 14px -6px rgba(96, 208, 255, 0.4);
-		transition:
-			transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
-			width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
 		will-change: transform, width;
 	}
 
-	@media (prefers-reduced-motion: reduce) {
-		.indicator {
-			transition: none;
+	.rail:not(.measured) .indicator {
+		visibility: hidden;
+	}
+
+	/* Same pill as .indicator, drawn on the active tab before hydration. Desktop
+	   only: on mobile the indicator is hidden and tabs style themselves. */
+	@media (min-width: 801px) {
+		.rail:not(.measured) .tab.active {
+			background: var(--color-j);
+			box-shadow:
+				inset 0 0 0 1px rgba(96, 208, 255, 0.22),
+				0 4px 14px -6px rgba(96, 208, 255, 0.4);
 		}
 	}
 
-	.skills-list {
+	@media (prefers-reduced-motion: no-preference) {
+		.rail.animate .indicator {
+			transition:
+				transform 0.28s cubic-bezier(0.4, 0, 0.2, 1),
+				width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+		}
+	}
+
+	.skills :global(.skills-list) {
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 		grid-gap: 0.4rem;
 		grid-auto-flow: dense;
 	}
 
+	.skills :global(.skills-list[hidden]) {
+		display: none;
+	}
+
 	@media (max-width: 600px) {
-		.skills-list {
+		.skills :global(.skills-list) {
 			grid-template-columns: repeat(4, 1fr);
 		}
 	}

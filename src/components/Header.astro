@@ -1,5 +1,6 @@
 ---
 import { siteResources } from '../config/siteResources';
+import Icon from './Icon.astro';
 import NavBrand from '../lib/components/NavBrand.svelte';
 ---
 
@@ -19,10 +20,7 @@ import NavBrand from '../lib/components/NavBrand.svelte';
 						target="_blank"
 						aria-label="GitHub"
 					>
-						<iconify-icon
-							class="iconify-icon"
-							icon="skill-icons:github-dark"
-						></iconify-icon>
+						<Icon class="iconify-icon" name="skill-icons:github-dark" />
 					</a>
 				</li>
 				<li>
@@ -32,14 +30,19 @@ import NavBrand from '../lib/components/NavBrand.svelte';
 						target="_blank"
 						aria-label="LinkedIn"
 					>
-						<iconify-icon class="iconify-icon" icon="mdi:linkedin"></iconify-icon>
+						<Icon class="iconify-icon" name="mdi:linkedin" />
 					</a>
 				</li>
 			</ul>
 			<ul class="nav-group">
 				<li>
-					<a class="icon-link resume-link" href={siteResources.resumeUrl} target="_blank">
-						<iconify-icon class="iconify-icon" icon="mdi:file-pdf-box"></iconify-icon>
+					<a
+						class="icon-link resume-link"
+						href={siteResources.resumeUrl}
+						target="_blank"
+						aria-label="Resume"
+					>
+						<Icon class="iconify-icon" name="mdi:file-pdf-box" />
 						<span>Resume</span>
 					</a>
 				</li>
@@ -49,7 +52,7 @@ import NavBrand from '../lib/components/NavBrand.svelte';
 						href={`mailto:${siteResources.emailAddress}`}
 						aria-label="Contact"
 					>
-						<iconify-icon class="iconify-icon" icon="mdi:email"></iconify-icon>
+						<Icon class="iconify-icon" name="mdi:email" />
 					</a>
 				</li>
 			</ul>

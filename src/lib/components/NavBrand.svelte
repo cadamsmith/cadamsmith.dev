@@ -16,6 +16,7 @@
 <a
 	class="nav-brand"
 	href="/"
+	aria-label="Adam Smith, home"
 	onmouseenter={setAltProfilePhoto}
 	onmouseleave={setDefaultProfilePhoto}
 	target="_self"

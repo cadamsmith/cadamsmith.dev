@@ -9,13 +9,17 @@
 	let { skill, selected }: Props = $props();
 </script>
 
-<a class="skill-badge" href={skill.url} class:selected target="_blank">
+<a
+	class="skill-badge"
+	href={skill.url}
+	class:selected
+	target="_blank"
+	aria-label={skill.name}
+>
 	<div class="skill-badge-img-wrapper">
-		<iconify-icon
-			class="skill-badge-icon"
-			icon={skill.icon}
-			aria-label="{skill.name} logo"
-		></iconify-icon>
+		<!-- Build-time SVG from our own icon sets (src/lib/icons.ts), not user input. -->
+		<!-- eslint-disable-next-line svelte/no-at-html-tags -->
+		{@html skill.iconSvg}
 	</div>
 	<span>{skill.name}</span>
 </a>

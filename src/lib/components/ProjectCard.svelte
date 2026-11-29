@@ -1,5 +1,9 @@
 <script lang="ts">
+	import type { Component } from 'svelte';
 	import type { Project } from '$lib/types/Project';
+	import IconCodeTags from '~icons/mdi/code-tags';
+	import IconHammerWrench from '~icons/mdi/hammer-wrench';
+	import IconOpenInNew from '~icons/mdi/open-in-new';
 
 	interface Props {
 		project: Project;
@@ -16,8 +20,8 @@
 	};
 
 	// Optional leading icon per status (construction symbol for in-progress work).
-	const statusIcons: Partial<Record<NonNullable<Project['status']>, string>> = {
-		WIP: 'mdi:hammer-wrench'
+	const statusIcons: Partial<Record<NonNullable<Project['status']>, Component>> = {
+		WIP: IconHammerWrench
 	};
 </script>
 
@@ -28,13 +32,10 @@
 	</div>
 
 	{#if project.status}
+		{@const StatusIcon = statusIcons[project.status]}
 		<span class="status-pill status-{project.status.toLowerCase()}">
-			{#if statusIcons[project.status]}
-				<iconify-icon
-					class="status-icon"
-					icon={statusIcons[project.status]}
-					aria-hidden="true"
-				></iconify-icon>
+			{#if StatusIcon}
+				<StatusIcon class="status-icon" aria-hidden="true" />
 			{/if}
 			{statusLabels[project.status]}
 		</span>
@@ -55,7 +56,7 @@
 			target="_blank"
 			rel="noopener noreferrer"
 		>
-			<iconify-icon class="iconify-icon" icon="mdi:code-tags"></iconify-icon>
+			<IconCodeTags class="iconify-icon" />
 			<span>Code</span>
 		</a>
 		{#if project.liveUrl}
@@ -65,7 +66,7 @@
 				target="_blank"
 				rel="noopener noreferrer"
 			>
-				<iconify-icon class="iconify-icon" icon="mdi:open-in-new"></iconify-icon>
+				<IconOpenInNew class="iconify-icon" />
 				<span>{project.liveLabel}</span>
 			</a>
 		{/if}
@@ -130,7 +131,7 @@
 		flex: 1;
 		font-size: 1.05rem;
 		font-weight: 600;
-		font-family: 'JetBrains Mono', monospace;
+		font-family: var(--font-mono);
 		color: var(--color-l);
 		margin: 0;
 		min-width: 0;
@@ -154,7 +155,7 @@
 		margin-top: -0.35rem;
 	}
 
-	.status-icon {
+	.status-pill :global(.status-icon) {
 		font-size: 0.9rem;
 	}
 

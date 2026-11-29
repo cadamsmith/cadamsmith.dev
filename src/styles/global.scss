@@ -1,5 +1,55 @@
-@use '@fontsource-variable/rubik';
-@use '@fontsource/jetbrains-mono';
+/*
+ * Metric-matched fallback for Rubik, shown until the webfont loads (see the fonts
+ * config in astro.config.ts). Astro's generated fallback declares one regular Arial
+ * face for the variable font's whole 300–900 range, which stops the browser from
+ * using bold — so headings/links rendered thin, then widened when Rubik arrived.
+ * Instead: real Arial / Arial Bold per weight band, each with its own size-adjust
+ * (measured Rubik÷Arial text width at 400/500/600/700) and vertical metrics
+ * (Rubik ascent 0.935 / descent 0.25, divided by that size-adjust).
+ */
+@font-face {
+	font-family: 'Rubik Fallback';
+	src: local('Arial'), local('ArialMT');
+	font-weight: 100 449;
+	font-style: normal;
+	size-adjust: 101.8%;
+	ascent-override: 91.85%;
+	descent-override: 24.56%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: 'Rubik Fallback';
+	src: local('Arial'), local('ArialMT');
+	font-weight: 450 549;
+	font-style: normal;
+	size-adjust: 104.95%;
+	ascent-override: 89.09%;
+	descent-override: 23.82%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: 'Rubik Fallback';
+	src: local('Arial Bold'), local('Arial-BoldMT');
+	font-weight: 550 649;
+	font-style: normal;
+	size-adjust: 100.65%;
+	ascent-override: 92.9%;
+	descent-override: 24.84%;
+	line-gap-override: 0%;
+}
+
+@font-face {
+	font-family: 'Rubik Fallback';
+	src: local('Arial Bold'), local('Arial-BoldMT');
+	font-weight: 650 900;
+	font-style: normal;
+	size-adjust: 102.18%;
+	ascent-override: 91.51%;
+	descent-override: 24.47%;
+	line-gap-override: 0%;
+}
 
 :root {
 	--color-a: #0c1420;
@@ -26,7 +76,7 @@ html {
 	flex-direction: column;
 	margin: 0 min(5vw, 25px);
 	scroll-behavior: smooth;
-	font-family: 'Rubik Variable', sans-serif;
+	font-family: var(--font-sans);
 	transition: background-color 0.25s ease;
 }
 
@@ -160,7 +210,7 @@ section.hero {
 	font-size: 1.05em;
 	white-space: nowrap;
 
-	& iconify-icon:not([inline]) {
+	& svg {
 		vertical-align: middle;
 		height: 100%;
 	}
@@ -189,6 +239,7 @@ section.hero {
 
 .iconify-icon {
 	font-size: 1.25em;
+	flex-shrink: 0;
 }
 
 .icon-link:hover {

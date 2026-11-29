@@ -1,5 +1,8 @@
 <script lang="ts">
 	import type { TimelineItem } from '$lib/types/TimelineItem';
+	import IconBriefcase from '~icons/mdi/briefcase';
+	import IconMapMarker from '~icons/mdi/map-marker';
+	import IconSchool from '~icons/mdi/school';
 
 	let { timeline } = $props<{ timeline: TimelineItem[] }>();
 
@@ -46,11 +49,19 @@
 					<div class="timeline-item">
 						<div class="timeline-item-left">
 							<div class="img-wrapper">
-								<iconify-icon
-									class="timeline-item-icon"
-									icon={group === 'Education' ? 'mdi:school' : 'mdi:briefcase'}
-									aria-label="{group} entry"
-								></iconify-icon>
+								{#if group === 'Education'}
+									<IconSchool
+										class="timeline-item-icon"
+										role="img"
+										aria-label="{group} entry"
+									/>
+								{:else}
+									<IconBriefcase
+										class="timeline-item-icon"
+										role="img"
+										aria-label="{group} entry"
+									/>
+								{/if}
 							</div>
 						</div>
 						<div class="timeline-item-right">
@@ -77,7 +88,7 @@
 								class="location"
 								onclick={() => selectLocation(timelineItem.coordinates)}
 							>
-								<iconify-icon icon="mdi:map-marker"></iconify-icon>
+								<IconMapMarker />
 								{timelineItem.location}
 							</button>
 						</div>

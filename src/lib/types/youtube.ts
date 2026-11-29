@@ -14,6 +14,8 @@ export interface YTStateChangeEvent {
 }
 
 export interface YTPlayerOptions {
+	/** Embed origin, e.g. the privacy-enhanced https://www.youtube-nocookie.com. */
+	host?: string;
 	videoId?: string;
 	width?: string | number;
 	height?: string | number;
