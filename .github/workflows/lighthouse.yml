@@ -1,0 +1,74 @@
+name: Lighthouse
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lighthouse-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lighthouse:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+
+      - name: Start preview server
+        run: |
+          npm run preview -- --port 4321 > preview.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:4321/ > /dev/null && exit 0; sleep 1; done
+          cat preview.log
+          exit 1
+
+      # Accessibility, best practices and SEO fail below 90. Performance is reported but
+      # informational: shared runners are slow and noisy, so it would flake.
+      - name: Run Lighthouse
+        run: >
+          npm run lighthouse --
+          --url http://localhost:4321/
+          --url http://localhost:4321/songs
+          --informational performance
+          --summary lighthouse.md
+
+      - name: Publish results
+        if: always() && hashFiles('lighthouse.md') != ''
+        run: cat lighthouse.md >> "$GITHUB_STEP_SUMMARY"
+
+      # One sticky comment per PR, updated on each push. Skipped for Dependabot and
+      # forks, whose tokens can't write to the PR.
+      - name: Comment on PR
+        if: >
+          always() && hashFiles('lighthouse.md') != '' &&
+          github.event_name == 'pull_request' &&
+          github.event.pull_request.head.repo.full_name == github.repository &&
+          github.actor != 'dependabot[bot]'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          marker='<!-- lighthouse-ci -->'
+          { echo "$marker"; cat lighthouse.md; } > comment.md
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+            --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty" | head -n1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@comment.md > /dev/null
+          else
+            gh pr comment "$PR" --body-file comment.md
+          fi
