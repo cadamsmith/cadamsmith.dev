@@ -1,5 +1,6 @@
 ---
 import { getCollection, getEntry, render } from 'astro:content';
+import { getImage } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
 import { iconSvg } from '../lib/icons';
@@ -11,6 +12,7 @@ import Timeline from '../lib/components/Timeline.svelte';
 import MusicPlayer from '../lib/components/MusicPlayer.svelte';
 import ProjectCard from '../lib/components/ProjectCard.svelte';
 import MoroccoEasterEgg from '../lib/components/MoroccoEasterEgg.svelte';
+import { extractVideoId, thumbnailUrl } from '../lib/youtube';
 import type { Skill } from '../lib/types/Skill';
 import type { TimelineItem } from '../lib/types/TimelineItem';
 import type { Project } from '../lib/types/Project';
@@ -59,11 +61,28 @@ const yearsOfWorkExperience = computeYearsOfExperience(workDateRanges, now);
 const workExperienceBreakdown = computeExperienceBreakdown(workDateRanges, now);
 
 const songEntries = await getCollection('songs', ({ data }) => data.enabled);
-const songs = songEntries.map((entry) => ({
-	title: entry.data.title,
-	artist: entry.data.artist,
-	embedUrl: entry.data.youtubeEmbedUrl
-}));
+const songs = (
+	await Promise.all(
+		songEntries.map(async (entry) => {
+			const videoId = extractVideoId(entry.data.youtubeEmbedUrl);
+			if (!videoId) return null;
+			// 480x270 cover crop drops the black bars YouTube bakes into hqdefault.
+			const poster = await getImage({
+				src: thumbnailUrl(videoId),
+				width: 480,
+				height: 270,
+				fit: 'cover',
+				format: 'webp'
+			});
+			return {
+				title: entry.data.title,
+				artist: entry.data.artist,
+				videoId,
+				poster: poster.src
+			};
+		})
+	)
+).filter((song) => song !== null);
 
 const projectEntries = await getCollection('projects');
 const projects: Project[] = projectEntries
@@ -178,35 +197,35 @@ const whoami = [
 		</ul>
 	</section>
 
-	<section>
-		<h2>Contact</h2>
+	<section class="contact">
+		<div class="contact-main">
+			<h2>Contact</h2>
 
-		<div class="contact-copy">
-			<ContactContent />
+			<div class="contact-copy">
+				<ContactContent />
+			</div>
+
+			<div class="contact-links">
+				<a class="primary" href={`mailto:${siteResources.emailAddress}`}>
+					<Icon class="iconify-icon" name="mdi:email" />
+					Email
+				</a>
+				<a href={siteResources.resumeUrl} target="_blank">
+					<Icon class="iconify-icon" name="mdi:file-pdf-box" />
+					Resume
+				</a>
+				<a href={siteResources.linkedInUrl} target="_blank">
+					<Icon class="iconify-icon" name="mdi:linkedin" />
+					LinkedIn
+				</a>
+				<a href={siteResources.githubUrl} target="_blank">
+					<Icon class="iconify-icon" name="mdi:github" />
+					GitHub
+				</a>
+			</div>
 		</div>
 
-		<div class="contact-links">
-			<a class="primary" href={`mailto:${siteResources.emailAddress}`}>
-				<Icon class="iconify-icon" name="mdi:email" />
-				Email
-			</a>
-			<a href={siteResources.resumeUrl} target="_blank">
-				<Icon class="iconify-icon" name="mdi:file-pdf-box" />
-				Resume
-			</a>
-			<a href={siteResources.linkedInUrl} target="_blank">
-				<Icon class="iconify-icon" name="mdi:linkedin" />
-				LinkedIn
-			</a>
-			<a href={siteResources.githubUrl} target="_blank">
-				<Icon class="iconify-icon" name="mdi:github" />
-				GitHub
-			</a>
-		</div>
-
-		<div class="music-slot">
-			<MusicPlayer tracks={songs} client:only="svelte" />
-		</div>
+		<MusicPlayer tracks={songs} client:idle />
 	</section>
 
 	<MoroccoEasterEgg client:idle />
@@ -436,7 +455,6 @@ const whoami = [
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem;
-		margin-bottom: 2rem;
 	}
 
 	.contact-links > a {
@@ -472,9 +490,18 @@ const whoami = [
 		color: var(--color-on-accent);
 	}
 
-	/* Reserve the strip's height so the client-only player doesn't shift the
-	   footer when it mounts. */
-	.music-slot {
-		min-height: 3.25rem;
+	/* Same split as the hero, so the player lines up under the terminal. */
+	.contact {
+		display: grid;
+		grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+		column-gap: 3rem;
+		align-items: start;
+	}
+
+	@media (max-width: 800px) {
+		.contact {
+			grid-template-columns: minmax(0, 1fr);
+			row-gap: 2.5rem;
+		}
 	}
 </style>

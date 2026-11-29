@@ -1,28 +1,27 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import type { YTPlayer, YTPlayerOptions } from '../types/youtube';
-	import IconMusicNote from '~icons/mdi/music-note';
 	import IconPause from '~icons/mdi/pause';
 	import IconPlay from '~icons/mdi/play';
+	import IconMusicNote from '~icons/mdi/music-note';
 	import IconPlaylistMusic from '~icons/mdi/playlist-music';
 	import IconSkipNext from '~icons/mdi/skip-next';
 	import IconSkipPrevious from '~icons/mdi/skip-previous';
-
-	interface TrackInput {
-		title: string;
-		artist: string;
-		embedUrl: string;
-	}
 
 	interface Track {
 		title: string;
 		artist: string;
 		videoId: string;
+		/** Build-time, self-hosted 16:9 thumbnail. */
+		poster: string;
 	}
 
-	const { tracks: input }: { tracks: TrackInput[] } = $props();
+	const { tracks: input }: { tracks: Track[] } = $props();
 
-	let tracks = $state<Track[]>([]);
+	// The server renders the first track so the set is in the HTML (no pop-in);
+	// the shuffle happens on mount, long before anyone scrolls this far.
+	// svelte-ignore state_referenced_locally
+	let tracks = $state<Track[]>([...input]);
 	let index = $state(0);
 	let isPlaying = $state(false);
 	let isReady = $state(false);
@@ -31,16 +30,23 @@
 	let isLoading = $state(false);
 	let playOnReady = false;
 	let showPlaylist = $state(false);
+	// Brief static burst when the visitor changes channel.
+	let isTuning = $state(false);
+	let tuneTimer: ReturnType<typeof setTimeout> | undefined;
 
 	let host: HTMLDivElement;
 	let root: HTMLDivElement;
 	let player: YTPlayer | null = null;
 
 	const current = $derived(tracks[index]);
+	const channel = $derived(String(index + 1).padStart(2, '0'));
 
 	// Light-dismiss the playlist popover on outside click or Escape.
 	$effect(() => {
 		if (!showPlaylist) return;
+
+		// Open on the current channel rather than the top of the list.
+		root?.querySelector('.track.active')?.scrollIntoView({ block: 'nearest' });
 
 		function onPointerDown(event: PointerEvent) {
 			if (root && !root.contains(event.target as Node)) showPlaylist = false;
@@ -58,29 +64,16 @@
 	});
 
 	onMount(() => {
-		tracks = input
-			.map((track) => ({ ...track, videoId: extractVideoId(track.embedUrl) }))
-			.filter((track) => track.videoId.length > 0)
-			.sort(() => Math.random() - 0.5);
-
 		if (tracks.length === 0) return;
-
+		tracks = [...tracks].sort(() => Math.random() - 0.5);
 		index = Math.floor(Math.random() * tracks.length);
 	});
 
 	onDestroy(() => {
+		clearTimeout(tuneTimer);
 		player?.destroy();
 		player = null;
 	});
-
-	function extractVideoId(embedUrl: string): string {
-		try {
-			// embed URLs look like https://www.youtube.com/embed/VIDEO_ID?si=...
-			return new URL(embedUrl).pathname.split('/').filter(Boolean).pop() ?? '';
-		} catch {
-			return '';
-		}
-	}
 
 	function loadApi() {
 		if (isLoading) return;
@@ -113,7 +106,7 @@
 			host: 'https://www.youtube-nocookie.com',
 			videoId: tracks[index].videoId,
 			width: '100%',
-			height: '215',
+			height: '100%',
 			playerVars: {
 				autoplay: 1,
 				controls: 0,
@@ -146,8 +139,8 @@
 		player = new window.YT.Player(host, options);
 	}
 
-	function onVideoClick() {
-		// A click on the video dismisses the playlist first, otherwise toggles playback.
+	function onScreenClick() {
+		// A click on the screen dismisses the playlist first, otherwise toggles playback.
 		if (showPlaylist) {
 			showPlaylist = false;
 			return;
@@ -167,8 +160,19 @@
 		else player.playVideo();
 	}
 
+	function tune() {
+		clearTimeout(tuneTimer);
+		isTuning = false;
+		// Restart the animation even on rapid repeat clicks.
+		requestAnimationFrame(() => {
+			isTuning = true;
+			tuneTimer = setTimeout(() => (isTuning = false), 320);
+		});
+	}
+
 	function playIndex(next: number) {
 		index = next;
+		tune();
 		if (isReady) player?.loadVideoById(tracks[index].videoId);
 	}
 
@@ -186,201 +190,316 @@
 	}
 </script>
 
-<div class="player" class:playing={isPlaying} bind:this={root}>
-	<div class="header">
-		<div class="controls">
-			<span
-				class="now-playing"
-				title={current ? `${current.title} — ${current.artist}` : ''}
-			>
-				{#if isPlaying}
-					<span class="equalizer" aria-hidden="true">
-						<span></span>
-						<span></span>
-						<span></span>
-						<span></span>
-					</span>
-				{:else}
-					<IconMusicNote />
-				{/if}
-				<span class="now-playing-label">
-					{#if current}
-						{current.title}<span class="artist">— {current.artist}</span>
-					{:else}
-						Now playing
-					{/if}
-				</span>
-			</span>
-
-			<div class="transport">
+{#if current}
+	<div class="player" class:playing={isPlaying} bind:this={root}>
+		<div class="set">
+			<div class="screen" class:started={isLoading}>
+				<img
+					class="poster"
+					src={current.poster}
+					alt=""
+					width="480"
+					height="270"
+					loading="lazy"
+					decoding="async"
+				/>
+				<!-- Replaced in place by the YouTube iframe on the first play click. -->
+				<div class="host"><div bind:this={host}></div></div>
+				<span class="static" class:on={isTuning} aria-hidden="true"></span>
+				<!-- Transparent layer intercepts clicks (blocking YouTube's own controls)
+				     and drives our play/pause instead. -->
 				<button
-					onclick={() => (showPlaylist = !showPlaylist)}
-					aria-label="Track list"
-					aria-expanded={showPlaylist}
-					class:active={showPlaylist}
+					class="screen-button"
+					aria-label={isPlaying ? 'Pause' : `Play ${current.title}`}
+					onclick={onScreenClick}
 				>
-					<IconPlaylistMusic />
-				</button>
-				<button onclick={previousSong} aria-label="Previous Song">
-					<IconSkipPrevious />
-				</button>
-				<button onclick={togglePlay} aria-label={isPlaying ? 'Pause' : 'Play'}>
-					{#if isPlaying}
-						<IconPause />
-					{:else}
-						<IconPlay />
+					{#if !isLoading}
+						<span class="play-badge" aria-hidden="true"><IconPlay /></span>
 					{/if}
 				</button>
-				<button onclick={nextSong} aria-label="Next Song">
-					<IconSkipNext />
-				</button>
+			</div>
+
+			<div class="panel">
+				<span class="channel" aria-label="Track {index + 1} of {tracks.length}">
+					CH {channel}
+				</span>
+
+				<div class="transport">
+					<button
+						onclick={() => (showPlaylist = !showPlaylist)}
+						aria-label="Track list"
+						aria-expanded={showPlaylist}
+						class:active={showPlaylist}
+					>
+						<IconPlaylistMusic />
+					</button>
+					<button onclick={previousSong} aria-label="Previous Song">
+						<IconSkipPrevious />
+					</button>
+					<button onclick={togglePlay} aria-label={isPlaying ? 'Pause' : 'Play'}>
+						{#if isPlaying}
+							<IconPause />
+						{:else}
+							<IconPlay />
+						{/if}
+					</button>
+					<button onclick={nextSong} aria-label="Next Song">
+						<IconSkipNext />
+					</button>
+				</div>
+
+				{#if showPlaylist}
+					<ul class="playlist" role="listbox" aria-label="Tracks">
+						{#each tracks as track, i (track.videoId)}
+							<li>
+								<button
+									class="track"
+									class:active={i === index}
+									role="option"
+									aria-selected={i === index}
+									onclick={() => selectTrack(i)}
+								>
+									<span class="track-channel">{String(i + 1).padStart(2, '0')}</span>
+									<span class="track-text">
+										<span class="track-title">{track.title}</span>
+										<span class="track-artist">{track.artist}</span>
+									</span>
+								</button>
+							</li>
+						{/each}
+					</ul>
+				{/if}
 			</div>
 		</div>
 
-		{#if showPlaylist}
-			<ul class="playlist" role="listbox" aria-label="Tracks">
-				{#each tracks as track, i (track.videoId)}
-					<li>
-						<button
-							class="track"
-							class:active={i === index}
-							role="option"
-							aria-selected={i === index}
-							onclick={() => selectTrack(i)}
-						>
-							{#if i === index && isPlaying}
-								<span class="equalizer small" aria-hidden="true">
-									<span></span>
-									<span></span>
-									<span></span>
-									<span></span>
-								</span>
-							{:else}
-								{#if i === index}
-									<IconPlay class="track-icon" />
-								{:else}
-									<IconMusicNote class="track-icon" />
-								{/if}
-							{/if}
-							<span class="track-text">
-								<span class="track-title">{track.title}</span>
-								<span class="track-artist">{track.artist}</span>
-							</span>
-						</button>
-					</li>
-				{/each}
-			</ul>
-		{/if}
+		<p class="caption" aria-live="polite">
+			{#if isPlaying}
+				<span class="equalizer" aria-hidden="true">
+					<span></span>
+					<span></span>
+					<span></span>
+					<span></span>
+				</span>
+			{:else}
+				<IconMusicNote class="caption-icon" />
+			{/if}
+			<span class="caption-text">
+				<span class="title">{current.title}</span>
+				<span class="artist">{current.artist}</span>
+			</span>
+		</p>
 	</div>
-
-	<div class="video" class:open={isLoading}>
-		<!-- Replaced in place by the YouTube iframe once the API is ready. -->
-		<div bind:this={host}></div>
-		<!-- Transparent layer intercepts clicks (blocking native controls) and
-		     drives our own play/pause instead. -->
-		<button
-			class="click-block"
-			aria-label={isPlaying ? 'Pause' : 'Play'}
-			onclick={onVideoClick}
-		></button>
-	</div>
-</div>
+{/if}
 
 <style>
 	.player {
+		width: 100%;
 		max-width: 26rem;
+	}
+
+	/* The set: a graphite bezel around a rounded screen, controls on the chin. */
+	.set {
+		position: relative;
+		padding: 0.7rem 0.7rem 0;
 		border: 1px solid var(--color-border);
-		border-radius: 6px;
-		background-color: var(--color-i);
+		border-radius: 1.1rem;
+		background: linear-gradient(
+			180deg,
+			color-mix(in srgb, var(--color-i) 92%, white),
+			var(--color-i) 60%
+		);
+		box-shadow: inset 0 1px 0 color-mix(in srgb, white 6%, transparent);
 		transition: border-color 0.3s ease;
 	}
 
-	.player.playing {
-		border-color: color-mix(in srgb, var(--color-c) 55%, var(--color-border));
+	.playing .set {
+		border-color: color-mix(in srgb, var(--color-c) 45%, var(--color-border));
 	}
 
-	.controls {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		padding: 0.5rem 0.75rem;
-	}
-
-	.now-playing {
-		display: flex;
-		align-items: center;
-		gap: 0.4em;
-		flex: 1;
-		min-width: 0;
-		font-size: 0.88em;
-		color: var(--color-l);
-	}
-
-	.now-playing :global(svg) {
-		flex-shrink: 0;
-		color: var(--color-c);
-	}
-
-	.artist {
-		margin-left: 0.3em;
-		color: var(--color-muted);
-	}
-
-	.now-playing-label {
+	.screen {
+		position: relative;
+		/* YouTube requires the player to stay at least 200px tall while it plays;
+		   on narrow phones the screen grows taller and the poster crops to fit. */
+		/* An explicit width keeps the min-height from widening the screen past
+		   its column (aspect-ratio would otherwise grow both sides). */
+		width: 100%;
+		aspect-ratio: 16 / 9;
+		min-height: 200px;
 		overflow: hidden;
-		text-overflow: ellipsis;
-		white-space: nowrap;
+		border-radius: 0.7rem;
+		background-color: #000;
+		line-height: 0;
+	}
+
+	.poster,
+	.host,
+	.host :global(iframe),
+	.screen-button,
+	.static {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+
+	.poster {
+		object-fit: cover;
+	}
+
+	.host :global(iframe) {
+		display: block;
+		border: 0;
+	}
+
+	/* Glass: faint scanlines and a vignette over the poster. Lifted once the real
+	   video is on screen. */
+	.screen::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		background:
+			radial-gradient(
+				ellipse at center,
+				transparent 55%,
+				color-mix(in srgb, black 55%, transparent)
+			),
+			repeating-linear-gradient(
+				0deg,
+				color-mix(in srgb, black 22%, transparent) 0 1px,
+				transparent 1px 3px
+			);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, black 60%, transparent);
+		border-radius: inherit;
+		transition: opacity 0.4s ease;
+	}
+
+	.screen.started::after {
+		opacity: 0;
+	}
+
+	.static {
+		z-index: 1;
+		pointer-events: none;
+		opacity: 0;
+		background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='90'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+		background-size: 160px 90px;
+	}
+
+	.static.on {
+		animation: tune 0.32s steps(4) both;
+	}
+
+	@keyframes tune {
+		0% {
+			opacity: 0.95;
+			background-position: 0 0;
+		}
+		50% {
+			opacity: 0.7;
+			background-position: -40px 30px;
+		}
+		100% {
+			opacity: 0;
+			background-position: 30px -20px;
+		}
+	}
+
+	.screen-button {
+		z-index: 2;
+		display: grid;
+		place-items: center;
+		padding: 0;
+		border: none;
+		background: none;
+		cursor: pointer;
+	}
+
+	.screen-button:focus-visible {
+		outline: 2px solid var(--color-c);
+		outline-offset: -4px;
+		border-radius: inherit;
+	}
+
+	.play-badge {
+		display: grid;
+		place-items: center;
+		width: 3.25rem;
+		height: 3.25rem;
+		border-radius: 50%;
+		background-color: color-mix(in srgb, var(--color-c) 92%, transparent);
+		color: var(--color-on-accent);
+		font-size: 1.75rem;
+		line-height: 1;
+		box-shadow: 0 4px 18px color-mix(in srgb, black 45%, transparent);
+		transition:
+			transform 0.12s ease,
+			background-color 0.12s ease;
+	}
+
+	.screen-button:hover .play-badge {
+		background-color: var(--color-h);
+		transform: scale(1.06);
+	}
+
+	.panel {
+		position: relative;
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		padding: 0.45rem 0.1rem 0.45rem 0.35rem;
+	}
+
+	.channel {
+		font-family: var(--font-mono);
+		font-size: 0.8rem;
+		letter-spacing: 0.04em;
+		color: var(--color-muted);
+		transition:
+			color 0.3s ease,
+			text-shadow 0.3s ease;
+	}
+
+	.playing .channel {
+		color: var(--color-c);
+		text-shadow: 0 0 8px color-mix(in srgb, var(--color-c) 60%, transparent);
 	}
 
 	.transport {
 		display: flex;
 		align-items: center;
 		gap: 0.1em;
-		flex-shrink: 0;
 	}
 
+	.transport button {
+		display: flex;
+		align-items: center;
+		padding: 0.2em 0.3em;
+		border: none;
+		border-radius: 0.25em;
+		background: none;
+		color: var(--color-l);
+		font-size: 1.35em;
+		line-height: 1;
+		cursor: pointer;
+		transition: color 0.12s ease;
+	}
+
+	.transport button:hover,
 	.transport button.active {
 		color: var(--color-h);
 	}
 
-	.controls button {
-		background: none;
-		border: none;
-		color: var(--color-l);
-		cursor: pointer;
-		padding: 0.2em 0.3em;
-		border-radius: 0.25em;
-		font-size: 1.4em;
-		display: flex;
-		align-items: center;
-		transition: color 0.12s ease;
-		line-height: 1;
-	}
-
-	.controls button:hover:not(:disabled) {
-		color: var(--color-h);
-	}
-
-	.controls button:disabled {
-		opacity: 0.4;
-		cursor: default;
-	}
-
-	.header {
-		position: relative;
-		z-index: 2;
-	}
-
 	.playlist {
 		position: absolute;
-		top: calc(100% + 0.35rem);
-		right: 0.5rem;
-		width: min(20rem, calc(100% - 1rem));
+		bottom: calc(100% + 0.35rem);
+		right: 0;
+		width: min(20rem, 100%);
 		z-index: 10;
 		list-style: none;
 		margin: 0;
 		padding: 0.25rem;
-		max-height: 200px;
+		max-height: 240px;
 		overflow-y: auto;
 		background-color: var(--color-i);
 		border: 1px solid var(--color-border);
@@ -392,7 +511,7 @@
 		width: 100%;
 		display: flex;
 		align-items: center;
-		gap: 0.6em;
+		gap: 0.7em;
 		padding: 0.4rem 0.5rem;
 		background: none;
 		border: none;
@@ -403,25 +522,20 @@
 		transition: background-color 0.12s ease;
 	}
 
-	.track:hover {
-		background-color: var(--color-j);
-	}
-
+	.track:hover,
 	.track.active {
 		background-color: var(--color-j);
 	}
 
-	.track.active .track-title {
-		color: var(--color-c);
-	}
-
-	.track :global(.track-icon) {
+	.track-channel {
 		flex-shrink: 0;
-		font-size: 1em;
+		font-family: var(--font-mono);
+		font-size: 0.75em;
 		color: var(--color-muted);
 	}
 
-	.track.active :global(.track-icon) {
+	.track.active .track-channel,
+	.track.active .track-title {
 		color: var(--color-c);
 	}
 
@@ -447,55 +561,50 @@
 		text-overflow: ellipsis;
 	}
 
-	/* Hidden until the visitor presses play; YouTube's player must stay visible
-	   (at least 200x200) while it plays, so it opens below the strip. */
-	.video {
-		position: relative;
-		line-height: 0;
-		display: none;
-		border-top: 1px solid var(--color-border);
+	.caption {
+		display: flex;
+		align-items: center;
+		gap: 0.6em;
+		margin: 0.75rem 0 0;
+		padding-left: 0.35rem;
 	}
 
-	.video.open {
-		display: block;
+	.caption :global(.caption-icon) {
+		flex-shrink: 0;
+		color: var(--color-c);
 	}
 
-	.video :global(iframe) {
-		display: block;
+	.caption-text {
+		display: flex;
+		flex-direction: column;
+		min-width: 0;
+		line-height: 1.3;
 	}
 
-	.click-block {
-		position: absolute;
-		inset: 0;
-		z-index: 1;
-		padding: 0;
-		border: none;
-		background: none;
-		cursor: pointer;
+	.title {
+		font-weight: 600;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.artist {
+		font-size: 0.88em;
+		color: var(--color-muted);
 	}
 
 	.equalizer {
 		display: inline-flex;
+		flex-shrink: 0;
 		align-items: flex-end;
 		gap: 2px;
 		height: 1em;
 		width: 1.1em;
 	}
 
-	.equalizer.small {
-		flex-shrink: 0;
-		height: 0.9em;
-		width: 1em;
-		color: var(--color-c);
-	}
-
-	.equalizer.small span {
-		background-color: var(--color-c);
-	}
-
 	.equalizer span {
 		flex: 1;
-		background-color: var(--color-h);
+		background-color: var(--color-c);
 		border-radius: 1px;
 		transform-origin: bottom;
 		animation: bounce 0.9s ease-in-out infinite;
@@ -531,6 +640,10 @@
 		.equalizer span {
 			animation: none;
 			height: 60%;
+		}
+
+		.static.on {
+			animation: none;
 		}
 	}
 </style>

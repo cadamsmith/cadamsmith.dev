@@ -9,6 +9,9 @@ export default defineConfig({
 	// Ship CSS inside the HTML instead of as render-blocking <link> requests: it's
 	// small, and saves a round trip before first paint.
 	build: { inlineStylesheets: 'always' },
+	// Music player posters: fetched at build time, resized and served from this domain,
+	// so YouTube isn't contacted until someone presses play.
+	image: { domains: ['i.ytimg.com'] },
 	// Fonts are preloaded and have metric-matched fallbacks (size-adjust etc.), so text
 	// doesn't reflow when the webfont swaps in. Use via `var(--font-sans)` /
 	// `var(--font-mono)`; the <Font> tags in BaseLayout emit the @font-face + preloads.
