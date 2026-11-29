@@ -20,31 +20,29 @@ const songs = songEntries
 		<p class="intro">Every song in the collection ({songs.length} total).</p>
 
 		<div class="song-grid">
-			{
-				songs.map((song) => (
-					<div class="song-card">
-						<iframe
-							width="100%"
-							height="200"
-							src={`${song.embedUrl}&rel=0`}
-							title={`${song.title} — ${song.artist}`}
-							loading="lazy"
-							frameborder="0"
-							allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-							referrerpolicy="strict-origin-when-cross-origin"
-						/>
+			{songs.map((song) => (
+				<div class="song-card">
+					<iframe
+						width="100%"
+						height="200"
+						src={`${song.embedUrl}&rel=0`}
+						title={`${song.title} — ${song.artist}`}
+						loading="lazy"
+						frameborder="0"
+						allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+						referrerpolicy="strict-origin-when-cross-origin"
+					/>
 
-						<div class="song-meta">
-							<div class="song-text">
-								<span class="song-title">{song.title}</span>
-								<span class="song-artist">{song.artist}</span>
-							</div>
-
-							{!song.enabled && <span class="tag disabled">disabled</span>}
+					<div class="song-meta">
+						<div class="song-text">
+							<span class="song-title">{song.title}</span>
+							<span class="song-artist">{song.artist}</span>
 						</div>
+
+						{!song.enabled && <span class="tag disabled">disabled</span>}
 					</div>
-				))
-			}
+				</div>
+			))}
 		</div>
 	</section>
 </BaseLayout>

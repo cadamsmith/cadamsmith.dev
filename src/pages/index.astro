@@ -82,26 +82,24 @@ const heroTags = heroTagEntries.sort((a, b) => a.data.order - b.data.order);
 		<h1>Adam Smith</h1>
 
 		<div class="hero-info-tag-list">
-			{
-				heroTags.map((tag) => {
-					const isYearsTag = tag.data.label.includes('{years}');
-					return (
-						<span
-							class="hero-info-tag"
-							data-tooltip={isYearsTag ? workExperienceBreakdown : undefined}
-							data-years-template={isYearsTag ? tag.data.label : undefined}
-							data-work-ranges={isYearsTag ? JSON.stringify(workDateRanges) : undefined}
-						>
-							<iconify-icon class="iconify-icon" icon={tag.data.icon} />
-							<span class="hero-info-tag-text">
-								{tag.data.label
-									.replace('{years}', String(yearsOfWorkExperience))
-									.replace('{location}', latestWorkLocation)}
-							</span>
+			{heroTags.map((tag) => {
+				const isYearsTag = tag.data.label.includes('{years}');
+				return (
+					<span
+						class="hero-info-tag"
+						data-tooltip={isYearsTag ? workExperienceBreakdown : undefined}
+						data-years-template={isYearsTag ? tag.data.label : undefined}
+						data-work-ranges={isYearsTag ? JSON.stringify(workDateRanges) : undefined}
+					>
+						<iconify-icon class="iconify-icon" icon={tag.data.icon} />
+						<span class="hero-info-tag-text">
+							{tag.data.label
+								.replace('{years}', String(yearsOfWorkExperience))
+								.replace('{location}', latestWorkLocation)}
 						</span>
-					);
-				})
-			}
+					</span>
+				);
+			})}
 		</div>
 
 		<div class="hero-split">
