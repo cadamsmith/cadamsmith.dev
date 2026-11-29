@@ -1,5 +1,10 @@
 # 🚀 cadamsmith.dev
 
+[![Deploy](https://github.com/cadamsmith/cadamsmith.dev/actions/workflows/deploy.yml/badge.svg)](https://github.com/cadamsmith/cadamsmith.dev/actions/workflows/deploy.yml)
+[![Release](https://img.shields.io/github/v/release/cadamsmith/cadamsmith.dev)](https://github.com/cadamsmith/cadamsmith.dev/releases/latest)
+[![Lighthouse](https://img.shields.io/badge/lighthouse-100-brightgreen)](https://github.com/cadamsmith/cadamsmith.dev/actions/workflows/lighthouse.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 Personal portfolio site built with **Astro** + **Svelte 5**, deployed on **Cloudflare Pages**.
 
 ![site image](./docs/media/site-image.png)
@@ -7,25 +12,31 @@ Personal portfolio site built with **Astro** + **Svelte 5**, deployed on **Cloud
 ## stack
 
 - [astro](https://astro.build/) — static site generation, file-based routing, content collections
-- [svelte 5](https://svelte.dev/) — interactive islands (skills widget, timeline, projects, music player, map)
-- [leaflet](https://leafletjs.com/) — interactive location map
+- [svelte 5](https://svelte.dev/) — interactive islands (hero terminal, music player) and static components
 - [cloudflare pages](https://pages.cloudflare.com/) — hosting and deployment
 - [typescript](https://www.typescriptlang.org/) — throughout
 
 ## architecture
 
-All pages are **prerendered at build time** (static output). Interactive components are mounted as Svelte islands with `client:visible`.
+All pages are **prerendered at build time** (static output). Only the interactive parts ship
+JavaScript, as Svelte islands: the hero terminal (`client:visible`), the music player and a
+small easter egg (`client:idle`), and the header brand (`client:load`). Static Svelte
+components like the timeline and project cards render to plain HTML with no JS.
+
+Icons are inline SVG and fonts are self-hosted, both resolved at build time. Music player
+posters are downloaded and resized at build time, so YouTube isn't contacted until someone
+presses play.
 
 Site content is driven by **Astro content collections** in `src/content/`:
 
-| Collection  | Description                                                   |
-| ----------- | ------------------------------------------------------------- |
-| `skills/`   | Tech skills shown in the skills widget                        |
-| `timeline/` | Work and education history with location + coordinates        |
-| `projects/` | Projects shown in the projects widget                         |
-| `songs/`    | Music player playlist + `/songs` browse page (YouTube embeds) |
-| `blurbs/`   | Hero and contact section copy                                 |
-| `heroTags/` | Info tags shown in the hero section                           |
+| Collection  | Description                                                    |
+| ----------- | -------------------------------------------------------------- |
+| `skills/`   | Technologies section, grouped                                  |
+| `timeline/` | Experience section (work and education); also feeds the resume |
+| `projects/` | Project cards                                                  |
+| `songs/`    | Music player playlist + `/songs` page (YouTube videos)         |
+| `blurbs/`   | Hero and contact section copy                                  |
+| `heroTags/` | The line of facts under the hero heading                       |
 
 ## local setup
 
@@ -47,7 +58,11 @@ npm run lint       # Run Prettier + ESLint checks
 npm run format     # Auto-format with Prettier
 npm run check      # Astro type checking
 npm run resume     # Regenerate resume.pdf from content (local tool; needs Gleam + Typst)
+npm run observe    # Record page loads frame by frame to spot flicker / layout shift
+npm run lighthouse # Lighthouse category scores (median of 3), fails below 90
 ```
+
+`observe` and `lighthouse` run against `npm run build && npm run preview`, not the dev server.
 
 ## resume generator
 
