@@ -499,7 +499,8 @@
 		list-style: none;
 		margin: 0;
 		padding: 0.25rem;
-		max-height: 240px;
+		/* No taller than the screen (200px minimum), so it never spills past the set. */
+		max-height: 200px;
 		overflow-y: auto;
 		background-color: var(--color-i);
 		border: 1px solid var(--color-border);
