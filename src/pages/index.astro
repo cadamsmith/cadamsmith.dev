@@ -387,9 +387,10 @@ const whoami = [
 			row-gap: 1.75rem;
 		}
 
+		/* Typing commands on a phone keyboard isn't fun, and the whoami repeats the
+		   hero. Hidden, it never intersects, so client:visible never loads its JS. */
 		.terminal-wrapper {
-			height: auto;
-			margin-top: 0;
+			display: none;
 		}
 
 		.hero-content :global(p:first-child) {
