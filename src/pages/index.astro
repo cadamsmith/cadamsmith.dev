@@ -4,14 +4,12 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
 import { iconSvg } from '../lib/icons';
 import { siteResources } from '../config/siteResources';
-import SkillsWidget from '../lib/components/SkillsWidget.svelte';
 import SkillBadge from '../lib/components/SkillBadge.svelte';
 import { orderSkillGroups } from '../lib/skillGroups';
 import TerminalWidget from '../lib/components/TerminalWidget.svelte';
 import Timeline from '../lib/components/Timeline.svelte';
 import MusicPlayer from '../lib/components/MusicPlayer.svelte';
-import LocationMap from '../lib/components/LocationMap.svelte';
-import ProjectsWidget from '../lib/components/ProjectsWidget.svelte';
+import ProjectCard from '../lib/components/ProjectCard.svelte';
 import MoroccoEasterEgg from '../lib/components/MoroccoEasterEgg.svelte';
 import type { Skill } from '../lib/types/Skill';
 import type { TimelineItem } from '../lib/types/TimelineItem';
@@ -80,13 +78,33 @@ const { Content: ContactContent } = await render(contactBlurb!);
 
 const heroTagEntries = await getCollection('heroTags');
 const heroTags = heroTagEntries.sort((a, b) => a.data.order - b.data.order);
+
+// Opening output of the hero terminal, built here so it's in the server HTML
+// (no pop-in on hydrate). Only facts already shown elsewhere on the page.
+const escapeHtml = (text: string) =>
+	text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const currentRole = workItems[0];
+const featuredProjects = projects.slice(0, 2).map((project) => project.name);
+const moreProjects = projects.length - featuredProjects.length;
+const whoami = [
+	['role', currentRole ? `${currentRole.title} @ ${currentRole.company}` : ''],
+	['based', latestWorkLocation],
+	[
+		'builds',
+		featuredProjects.join(', ') + (moreProjects > 0 ? ` +${moreProjects} more` : '')
+	]
+]
+	.filter(([, value]) => value)
+	.map(([key, value]) => `<span class="k">${key}</span>${escapeHtml(value)}`)
+	.concat(['', 'try `help`'])
+	.join('\n');
 ---
 
 <BaseLayout title="Adam Smith">
-	<section class="hero bg-color full-width">
+	<section class="hero">
 		<h1>Adam Smith</h1>
 
-		<div class="hero-info-tag-list">
+		<p class="hero-meta">
 			{heroTags.map((tag) => {
 				const isYearsTag = tag.data.label.includes('{years}');
 				return (
@@ -95,8 +113,8 @@ const heroTags = heroTagEntries.sort((a, b) => a.data.order - b.data.order);
 						data-tooltip={isYearsTag ? workExperienceBreakdown : undefined}
 						data-years-template={isYearsTag ? tag.data.label : undefined}
 						data-work-ranges={isYearsTag ? JSON.stringify(workDateRanges) : undefined}
+						tabindex={isYearsTag ? 0 : undefined}
 					>
-						<Icon class="iconify-icon" name={tag.data.icon} />
 						<span class="hero-info-tag-text">
 							{tag.data.label
 								.replace('{years}', String(yearsOfWorkExperience))
@@ -105,7 +123,7 @@ const heroTags = heroTagEntries.sort((a, b) => a.data.order - b.data.order);
 					</span>
 				);
 			})}
-		</div>
+		</p>
 
 		<div class="hero-split">
 			<div class="hero-content">
@@ -113,7 +131,7 @@ const heroTags = heroTagEntries.sort((a, b) => a.data.order - b.data.order);
 			</div>
 
 			<div class="terminal-wrapper">
-				<TerminalWidget client:visible />
+				<TerminalWidget whoami={whoami} client:visible />
 			</div>
 		</div>
 	</section>
@@ -121,64 +139,72 @@ const heroTags = heroTagEntries.sort((a, b) => a.data.order - b.data.order);
 	<section>
 		<h2>Technologies</h2>
 
-		<SkillsWidget groups={skillGroups} client:visible>
-			{skillGroups.map((group, i) => (
-				<div class="skills-list" data-group={group} hidden={i !== 0}>
-					{skills
-						.filter((skill) => skill.group === group)
-						.map((skill) => (
-							<SkillBadge skill={skill} selected={true} />
-						))}
+		<dl class="skill-groups">
+			{skillGroups.map((group) => (
+				<div class="skill-group">
+					<dt>{group}</dt>
+					<dd>
+						<ul class="skill-list">
+							{skills
+								.filter((skill) => skill.group === group)
+								.map((skill) => (
+									<li>
+										<SkillBadge skill={skill} />
+									</li>
+								))}
+						</ul>
+					</dd>
 				</div>
 			))}
-		</SkillsWidget>
+		</dl>
 	</section>
-	<section class="bg-color">
+
+	<section>
 		<h2>Experience</h2>
 
-		<div class="journey-split">
-			<div class="map-wrapper">
-				<LocationMap initialCoordinates={timeline[0].coordinates} client:only="svelte" />
-			</div>
-			<div class="journey-content">
-				<Timeline timeline={timeline} client:visible />
-			</div>
-		</div>
+		<Timeline timeline={timeline} />
 	</section>
+
 	<section>
 		<h2>Projects</h2>
 
-		<ProjectsWidget projects={projects} client:visible />
+		<ul class="project-grid">
+			{projects.map((project) => (
+				<li>
+					<ProjectCard project={project} />
+				</li>
+			))}
+		</ul>
 	</section>
+
 	<section>
-		<div class="contact-split">
-			<div class="left">
-				<h2>Contact</h2>
+		<h2>Contact</h2>
 
-				<ContactContent />
+		<div class="contact-copy">
+			<ContactContent />
+		</div>
 
-				<div class="contact-links">
-					<a href={`mailto:${siteResources.emailAddress}`}>
-						<Icon class="iconify-icon" name="mdi:email" />
-						Email
-					</a>
-					<a href={siteResources.resumeUrl} target="_blank">
-						<Icon class="iconify-icon" name="mdi:file-pdf-box" />
-						Resume
-					</a>
-					<a href={siteResources.linkedInUrl} target="_blank">
-						<Icon class="iconify-icon" name="mdi:linkedin" />
-						LinkedIn
-					</a>
-					<a href={siteResources.githubUrl} target="_blank">
-						<Icon class="iconify-icon" name="mdi:github" />
-						GitHub
-					</a>
-				</div>
-			</div>
-			<div class="right">
-				<MusicPlayer tracks={songs} client:only="svelte" />
-			</div>
+		<div class="contact-links">
+			<a class="primary" href={`mailto:${siteResources.emailAddress}`}>
+				<Icon class="iconify-icon" name="mdi:email" />
+				Email
+			</a>
+			<a href={siteResources.resumeUrl} target="_blank">
+				<Icon class="iconify-icon" name="mdi:file-pdf-box" />
+				Resume
+			</a>
+			<a href={siteResources.linkedInUrl} target="_blank">
+				<Icon class="iconify-icon" name="mdi:linkedin" />
+				LinkedIn
+			</a>
+			<a href={siteResources.githubUrl} target="_blank">
+				<Icon class="iconify-icon" name="mdi:github" />
+				GitHub
+			</a>
+		</div>
+
+		<div class="music-slot">
+			<MusicPlayer tracks={songs} client:only="svelte" />
 		</div>
 	</section>
 
@@ -217,89 +243,57 @@ const heroTags = heroTagEntries.sort((a, b) => a.data.order - b.data.order);
 </script>
 
 <style>
+	.hero {
+		padding-top: 2.5rem;
+	}
+
 	.hero h1 {
-		font-size: 3.8em;
+		font-size: clamp(2.75rem, 7vw, 4.5rem);
 		font-weight: 700;
-		letter-spacing: -0.03em;
+		letter-spacing: -0.035em;
 		line-height: 1;
-		margin-bottom: 0.6rem;
-		position: relative;
-		display: inline-block;
+		margin: 0 0 1rem;
 	}
 
-	.hero h1::after {
-		content: '';
-		display: block;
-		width: 2.5rem;
-		height: 3px;
-		background-color: var(--color-c);
-		margin-top: 0.4rem;
-		border-radius: 2px;
-	}
-
-	@media (max-width: 600px) {
-		.hero h1 {
-			font-size: 2.8em;
-		}
-	}
-
-	.hero-split {
-		display: grid;
-		grid-template-columns: 1.1fr 0.9fr;
-		grid-template-rows: 1fr;
-		column-gap: 2em;
-	}
-
-	.terminal-wrapper {
-		display: flex;
-		flex-direction: column;
-		height: auto;
-	}
-
-	@media (max-width: 800px) {
-		.hero-split {
-			grid-template-columns: 1fr;
-		}
-
-		.terminal-wrapper {
-			display: none;
-		}
-
-		.map-wrapper {
-			display: none;
-		}
-
-		.contact-split {
-			flex-direction: column;
-			gap: 1em;
-		}
-	}
-
-	.hero-info-tag-list {
+	/* One quiet line of facts instead of a row of chips. */
+	.hero-meta {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4em;
-		margin-bottom: 0.25rem;
+		gap: 0.2rem 0;
+		margin: 0 0 2rem;
+		color: var(--color-muted);
+		font-size: 0.95rem;
 	}
 
 	.hero-info-tag {
-		background-color: rgba(212, 134, 10, 0.12);
-		color: var(--color-c);
-		border: 1px solid rgba(212, 134, 10, 0.3);
-		padding: 0.2em 0.55em;
-		border-radius: 0.25em;
-		font-size: 0.88em;
-		font-weight: 500;
-
-		display: flex;
-		align-items: center;
-		gap: 0.3em;
-		vertical-align: middle;
 		position: relative;
+	}
+
+	.hero-info-tag + .hero-info-tag::before {
+		content: '·';
+		margin: 0 0.6em;
+		color: color-mix(in srgb, var(--color-muted) 60%, transparent);
 	}
 
 	.hero-info-tag[data-tooltip] {
 		cursor: help;
+	}
+
+	/* When the line wraps, leading separators look stray; use spacing instead. */
+	@media (max-width: 600px) {
+		.hero-meta {
+			column-gap: 1.1rem;
+		}
+
+		.hero-info-tag + .hero-info-tag::before {
+			content: none;
+		}
+	}
+
+	.hero-info-tag[data-tooltip] .hero-info-tag-text {
+		text-decoration: underline dotted;
+		text-decoration-color: color-mix(in srgb, var(--color-muted) 60%, transparent);
+		text-underline-offset: 0.2em;
 	}
 
 	.hero-info-tag[data-tooltip]::after {
@@ -309,11 +303,11 @@ const heroTags = heroTagEntries.sort((a, b) => a.data.order - b.data.order);
 		left: 50%;
 		transform: translateX(-50%);
 		padding: 0.35em 0.6em;
-		background-color: rgba(0, 0, 0, 0.9);
-		color: #fff;
+		background-color: var(--color-j);
+		border: 1px solid var(--color-border);
+		color: var(--color-l);
 		font-size: 0.85em;
-		font-weight: 500;
-		border-radius: 0.25em;
+		border-radius: 4px;
 		white-space: nowrap;
 		opacity: 0;
 		pointer-events: none;
@@ -326,70 +320,160 @@ const heroTags = heroTagEntries.sort((a, b) => a.data.order - b.data.order);
 		opacity: 1;
 	}
 
-	.journey-split {
+	.hero-split {
+		display: grid;
+		grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+		column-gap: 3rem;
+	}
+
+	.hero-content :global(p) {
+		margin: 0 0 1em;
+		line-height: 1.6;
+		color: var(--color-l);
+		opacity: 0.9;
+		max-width: 60ch;
+	}
+
+	.hero-content :global(p:first-child) {
+		font-size: 1.35rem;
+		line-height: 1.4;
+		font-weight: 500;
+		letter-spacing: -0.01em;
+		opacity: 1;
+		margin-bottom: 1.25rem;
+	}
+
+	.hero-content :global(p:last-child) {
+		margin-bottom: 0;
+	}
+
+	/* About as tall as the lede + first paragraph, so the text stays dominant;
+	   the terminal scrolls internally once a visitor types more. */
+	.terminal-wrapper {
 		display: flex;
-		gap: 2em;
+		flex-direction: column;
+		align-self: start;
+		height: 17rem;
+		margin-top: 0.35rem;
 	}
 
-	.map-wrapper {
-		width: 18rem;
-		height: 15rem;
-		flex-shrink: 0;
+	@media (max-width: 800px) {
+		.hero {
+			padding-top: 1rem;
+		}
+
+		.hero-split {
+			grid-template-columns: minmax(0, 1fr);
+			row-gap: 1.75rem;
+		}
+
+		.terminal-wrapper {
+			height: auto;
+			margin-top: 0;
+		}
+
+		.hero-content :global(p:first-child) {
+			font-size: 1.2rem;
+		}
 	}
 
-	.journey-content {
-		flex-grow: 1;
+	/* Skills: every group visible, one row each. */
+	.skill-groups {
+		margin: 0;
+		display: grid;
+		gap: 1rem;
+	}
+
+	.skill-group {
+		display: grid;
+		grid-template-columns: 11rem minmax(0, 1fr);
+		column-gap: 2rem;
+		align-items: baseline;
+	}
+
+	.skill-group dt {
+		color: var(--color-muted);
+		font-size: 0.95rem;
+	}
+
+	.skill-group dd {
+		margin: 0;
+	}
+
+	.skill-list {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem 1.5rem;
+	}
+
+	@media (max-width: 700px) {
+		.skill-group {
+			grid-template-columns: minmax(0, 1fr);
+			row-gap: 0.5rem;
+		}
+	}
+
+	.project-grid {
+		list-style: none;
+		margin: 0;
+		padding: 0;
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));
+		gap: 1rem;
+	}
+
+	.contact-copy :global(p) {
+		margin: 0 0 1.25rem;
+		line-height: 1.6;
+		max-width: 60ch;
 	}
 
 	.contact-links {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4em;
-		margin-bottom: 1rem;
+		gap: 0.5rem;
+		margin-bottom: 2rem;
 	}
 
 	.contact-links > a {
-		background-color: var(--color-c);
-		color: #0c0b09;
-		padding: 0.3em 0.7em;
-		border-radius: 0.25em;
-		font-weight: 700;
-		font-size: 0.9em;
-
-		display: flex;
+		display: inline-flex;
 		align-items: center;
-		gap: 0.3em;
-		vertical-align: middle;
+		gap: 0.4em;
+		padding: 0.5em 0.9em;
+		border-radius: 6px;
+		border: 1px solid var(--color-border);
+		color: var(--color-l);
+		font-weight: 500;
 		text-decoration: none;
-		transition: background-color 0.12s ease;
+		transition:
+			border-color 0.12s ease,
+			background-color 0.12s ease,
+			color 0.12s ease;
 	}
 
 	.contact-links > a:hover {
+		border-color: var(--color-c);
+		color: var(--color-h);
+	}
+
+	.contact-links > a.primary {
+		background-color: var(--color-c);
+		border-color: var(--color-c);
+		color: var(--color-on-accent);
+	}
+
+	.contact-links > a.primary:hover {
 		background-color: var(--color-h);
-		color: #0c0b09;
-		text-decoration: none;
+		border-color: var(--color-h);
+		color: var(--color-on-accent);
 	}
 
-	.contact-split {
-		display: flex;
-		gap: 2em;
-		justify-content: space-between;
-	}
-
-	.contact-split .right {
-		margin-top: 1rem;
-		min-width: 350px;
-	}
-
-	/* Once the split stacks on mobile, the 350px min-width forces the player
-	   wider than the viewport and it gets clipped. Placed after the base rule
-	   so it wins on equal specificity. */
-	@media (max-width: 800px) {
-		.contact-split .right {
-			min-width: 0;
-			/* the 1rem top offset only aligns the player with the left column on
-			   desktop; once stacked it just adds dead space above the player */
-			margin-top: 0;
-		}
+	/* Reserve the strip's height so the client-only player doesn't shift the
+	   footer when it mounts. */
+	.music-slot {
+		min-height: 3.25rem;
 	}
 </style>

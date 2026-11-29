@@ -16,7 +16,7 @@ const COMMANDS: Record<string, CommandHandler> = {
             Enter \`help\` to see all terminal commands`;
 	},
 	help: (output) => {
-		output.content = `Available commands: ${Object.keys(COMMANDS).join(', ')}, clear`;
+		output.content = `Available commands: whoami, ${Object.keys(COMMANDS).join(', ')}, clear`;
 	},
 	'2048': (output) => {
 		// Handled specially in Terminal — this entry exists only so `help` lists it.
@@ -39,13 +39,18 @@ export class Terminal {
 		return new Some(command);
 	}
 
-	constructor() {
+	/**
+	 * @param whoami Optional text for a `whoami` command. When given, the terminal
+	 * opens by running it (instead of `welcome`) so the first paint shows real
+	 * information rather than an empty prompt.
+	 */
+	constructor(private readonly whoami?: string) {
 		this.init();
 	}
 
 	public init() {
 		this.prompt();
-		this.sessions[0].command = 'welcome';
+		this.sessions[0].command = this.whoami ? 'whoami' : 'welcome';
 		this.executeCommand();
 	}
 
@@ -131,6 +136,8 @@ export class Terminal {
 			return;
 		}
 
+		const handler = COMMANDS[cmd];
+
 		if (cmd === 'clear') {
 			this.clear();
 			return;
@@ -159,8 +166,9 @@ export class Terminal {
 			return;
 		}
 
-		const handler = COMMANDS[cmd];
-		if (handler) {
+		if (cmd === 'whoami' && this.whoami) {
+			session.output.content = this.whoami;
+		} else if (handler) {
 			handler(session.output);
 		} else {
 			session.output.content = 'Command not found';

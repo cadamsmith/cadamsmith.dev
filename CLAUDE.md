@@ -80,23 +80,21 @@ Pages load content via `getCollection()` in Astro frontmatter — no API routes 
 - `src/lib/types/` — TypeScript interfaces for Project, Skill, TimelineItem, plus Option/Maybe utilities
 - `src/styles/global.scss` — global SCSS with CSS custom properties (`--color-a` through `--color-l`)
 - `src/content/` — markdown content files (source of truth for all portfolio data)
-- `public/` — static assets (`images/`, `leaflet/` marker images, `resume.pdf`, `robots.txt`, `_headers`)
+- `public/` — static assets (`images/`, `resume.pdf`, `robots.txt`, `_headers`)
 
 ### Svelte Islands
 
-Interactive components are mounted as Svelte islands with `client:visible`; `client:only="svelte"` is used for LocationMap and MusicPlayer, which are browser-only. Static components (Header, Footer) are Astro components.
+Only interactive components are islands: TerminalWidget (`client:visible`), NavBrand (`client:load`), MoroccoEasterEgg (`client:idle`) and MusicPlayer (`client:only="svelte"`, browser-only). Svelte components with no interactivity (Timeline, ProjectCard, SkillBadge) are rendered without a `client:*` directive, so they ship no JS. Header and Footer are Astro components.
 
 Guidelines that keep the page free of pop-in (verify with `npm run observe`):
 
 - **Render the initial state on the server.** Anything visible before hydration
-  (carousel arrows/dots, the active skills tab pill) should already be in the SSR HTML,
-  not appear when the island mounts.
-- **Server-render heavy content once.** SkillsWidget receives only group names; the
-  badges are passed as slot children from `index.astro` so their SVGs aren't duplicated
-  in island props.
-- **Load third parties lazily.** Leaflet (JS and CSS, via `?url`) and the YouTube API
-  load from an IntersectionObserver when near the viewport; YouTube uses
-  `youtube-nocookie.com`.
+  should already be in the SSR HTML, not appear when the island mounts. E.g. the hero
+  terminal's opening `whoami` output is built in `index.astro` and passed as a prop.
+- **Don't hydrate what isn't interactive.** Leave the `client:*` directive off static
+  Svelte components rather than shipping their props (and inline SVGs) to the client.
+- **Load third parties on demand.** The YouTube API loads on the music player's first
+  play click (via `youtube-nocookie.com`), not on page load or scroll.
 - **Animate on user action only**, not on mount or font-swap re-measures.
 
 ### Icons
@@ -121,7 +119,7 @@ the site uses change.
 
 ### Styling
 
-SCSS with CSS custom properties for the color palette. Components use scoped `<style>` blocks. Formatting uses **tabs** (not spaces), single quotes, print width 90 — enforced by Prettier.
+SCSS with CSS custom properties for the color palette: cool graphite surfaces and a single coral accent (`--color-c`, hover `--color-h`, text on accent `--color-on-accent`). Keep the accent for links, the one primary button and active states. Components use scoped `<style>` blocks. Formatting uses **tabs** (not spaces), single quotes, print width 90 — enforced by Prettier.
 
 ### Deployed environments
 

@@ -26,6 +26,10 @@
 	let index = $state(0);
 	let isPlaying = $state(false);
 	let isReady = $state(false);
+	// The YouTube API (~1.1MB of third-party JS) loads on the first play click,
+	// not on scroll, so nobody pays for it unless they actually want music.
+	let isLoading = $state(false);
+	let playOnReady = false;
 	let showPlaylist = $state(false);
 
 	let host: HTMLDivElement;
@@ -62,21 +66,6 @@
 		if (tracks.length === 0) return;
 
 		index = Math.floor(Math.random() * tracks.length);
-
-		// The YouTube API + embed is ~1.1MB of third-party JS. Defer it until the
-		// player is near the viewport so visitors who never scroll to it (and the
-		// initial page load) don't pay for it; the margin gives it a head start so
-		// it's normally ready by the time it's on screen.
-		const observer = new IntersectionObserver(
-			(entries) => {
-				if (!entries.some((entry) => entry.isIntersecting)) return;
-				observer.disconnect();
-				loadApi();
-			},
-			{ rootMargin: '600px 0px' }
-		);
-		observer.observe(root);
-		return () => observer.disconnect();
 	});
 
 	onDestroy(() => {
@@ -94,6 +83,8 @@
 	}
 
 	function loadApi() {
+		if (isLoading) return;
+		isLoading = true;
 		if (window.YT?.Player) {
 			createPlayer();
 			return;
@@ -124,6 +115,7 @@
 			width: '100%',
 			height: '215',
 			playerVars: {
+				autoplay: 1,
 				controls: 0,
 				rel: 0,
 				modestbranding: 1,
@@ -132,6 +124,8 @@
 			events: {
 				onReady: () => {
 					isReady = true;
+					// The visitor may have skipped tracks while the API loaded.
+					if (playOnReady) player?.loadVideoById(tracks[index].videoId);
 				},
 				onStateChange: (event) => {
 					const state = window.YT?.PlayerState;
@@ -162,14 +156,20 @@
 	}
 
 	function togglePlay() {
-		if (!player) return;
+		// Player methods don't exist until onReady, so a click mid-load just
+		// (re)queues playback instead of calling into a half-built player.
+		if (!player || !isReady) {
+			playOnReady = true;
+			loadApi();
+			return;
+		}
 		if (isPlaying) player.pauseVideo();
 		else player.playVideo();
 	}
 
 	function playIndex(next: number) {
 		index = next;
-		player?.loadVideoById(tracks[index].videoId);
+		if (isReady) player?.loadVideoById(tracks[index].videoId);
 	}
 
 	function nextSong() {
@@ -203,34 +203,35 @@
 				{:else}
 					<IconMusicNote />
 				{/if}
-				<span class="now-playing-label">{current?.title ?? 'now playing'}</span>
+				<span class="now-playing-label">
+					{#if current}
+						{current.title}<span class="artist">— {current.artist}</span>
+					{:else}
+						Now playing
+					{/if}
+				</span>
 			</span>
 
 			<div class="transport">
 				<button
 					onclick={() => (showPlaylist = !showPlaylist)}
-					disabled={!isReady}
 					aria-label="Track list"
 					aria-expanded={showPlaylist}
 					class:active={showPlaylist}
 				>
 					<IconPlaylistMusic />
 				</button>
-				<button onclick={previousSong} disabled={!isReady} aria-label="Previous Song">
+				<button onclick={previousSong} aria-label="Previous Song">
 					<IconSkipPrevious />
 				</button>
-				<button
-					onclick={togglePlay}
-					disabled={!isReady}
-					aria-label={isPlaying ? 'Pause' : 'Play'}
-				>
+				<button onclick={togglePlay} aria-label={isPlaying ? 'Pause' : 'Play'}>
 					{#if isPlaying}
 						<IconPause />
 					{:else}
 						<IconPlay />
 					{/if}
 				</button>
-				<button onclick={nextSong} disabled={!isReady} aria-label="Next Song">
+				<button onclick={nextSong} aria-label="Next Song">
 					<IconSkipNext />
 				</button>
 			</div>
@@ -272,7 +273,7 @@
 		{/if}
 	</div>
 
-	<div class="video">
+	<div class="video" class:open={isLoading}>
 		<!-- Replaced in place by the YouTube iframe once the API is ready. -->
 		<div bind:this={host}></div>
 		<!-- Transparent layer intercepts clicks (blocking native controls) and
@@ -287,37 +288,18 @@
 
 <style>
 	.player {
+		max-width: 26rem;
 		border: 1px solid var(--color-border);
-		border-radius: 0.5em;
-		overflow: hidden;
-		box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
-		transition:
-			border-color 0.4s ease,
-			box-shadow 0.4s ease;
+		border-radius: 6px;
+		background-color: var(--color-i);
+		transition: border-color 0.3s ease;
 	}
 
 	.player.playing {
-		border-color: var(--color-c);
-		animation: pulse-glow 2.4s ease-in-out infinite;
-	}
-
-	@keyframes pulse-glow {
-		0%,
-		100% {
-			box-shadow:
-				0 12px 40px rgba(0, 0, 0, 0.5),
-				0 0 0 rgba(64, 184, 240, 0.35);
-		}
-		50% {
-			box-shadow:
-				0 12px 40px rgba(0, 0, 0, 0.5),
-				0 0 22px rgba(64, 184, 240, 0.35);
-		}
+		border-color: color-mix(in srgb, var(--color-c) 55%, var(--color-border));
 	}
 
 	.controls {
-		background-color: var(--color-j);
-		border-bottom: 1px solid var(--color-border);
 		display: flex;
 		justify-content: space-between;
 		align-items: center;
@@ -330,12 +312,18 @@
 		gap: 0.4em;
 		flex: 1;
 		min-width: 0;
-		font-size: 0.7em;
-		font-weight: 600;
-		letter-spacing: 0.1em;
-		text-transform: uppercase;
+		font-size: 0.88em;
+		color: var(--color-l);
+	}
+
+	.now-playing :global(svg) {
+		flex-shrink: 0;
 		color: var(--color-c);
-		font-family: var(--font-mono);
+	}
+
+	.artist {
+		margin-left: 0.3em;
+		color: var(--color-muted);
 	}
 
 	.now-playing-label {
@@ -459,9 +447,17 @@
 		text-overflow: ellipsis;
 	}
 
+	/* Hidden until the visitor presses play; YouTube's player must stay visible
+	   (at least 200x200) while it plays, so it opens below the strip. */
 	.video {
 		position: relative;
 		line-height: 0;
+		display: none;
+		border-top: 1px solid var(--color-border);
+	}
+
+	.video.open {
+		display: block;
 	}
 
 	.video :global(iframe) {
@@ -532,10 +528,6 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.player.playing {
-			animation: none;
-		}
-
 		.equalizer span {
 			animation: none;
 			height: 60%;

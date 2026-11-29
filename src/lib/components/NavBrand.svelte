@@ -25,7 +25,6 @@
 		<img src={defaultImg} alt="" class={useDefaultProfileImg ? '' : 'hide'} />
 		<img src={altImg} class={useDefaultProfileImg ? 'hide' : ''} alt="" />
 	</div>
-	<span class="brand-name">Adam Smith</span>
 </a>
 
 <style>
@@ -42,28 +41,22 @@
 		color: var(--color-h);
 	}
 
+	/* Avatar only: the hero headline carries the name, so a wordmark here would
+	   just repeat it. */
 	.nav-brand {
 		display: inline-flex;
 		align-items: center;
-		text-transform: uppercase;
-		background-color: var(--color-b);
-		gap: 0.5em;
-		color: var(--color-l);
-		padding: unset;
-		padding-right: 0.75em;
-		margin-top: 0.5em;
-		margin-bottom: 0.5em;
-		font-size: 1.35em;
-		letter-spacing: 0.04em;
-		margin-left: 0.6em;
-		border: 2px solid var(--color-border);
-		border-radius: 0.3em;
-		transition: border-color 0.15s ease;
+		padding: 0;
+		margin: 0.5em 0 0.5em 1em;
+		border-radius: 50%;
 
 		&:hover {
-			border-color: var(--color-h);
-			color: var(--color-h);
 			text-decoration: none;
+		}
+
+		&:focus-visible {
+			outline: 2px solid var(--color-h);
+			outline-offset: 3px;
 		}
 
 		& .dino {
@@ -72,10 +65,8 @@
 			overflow: hidden;
 			border-radius: 50%;
 			flex-shrink: 0;
-			margin-top: -2px;
-			margin-bottom: -2px;
-			margin-left: -2px;
 			position: relative;
+			font-size: 1.35rem;
 		}
 
 		& .dino img {
@@ -95,10 +86,6 @@
 	   avatar and float it centered over the top edge of the button bar, letting
 	   the hero own the name. (Anchored to the position:relative <header>.) */
 	@media (max-width: 700px) {
-		.brand-name {
-			display: none;
-		}
-
 		.nav-brand {
 			position: absolute;
 			top: 0;

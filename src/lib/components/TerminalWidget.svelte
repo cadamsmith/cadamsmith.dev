@@ -1,12 +1,22 @@
 <script lang="ts">
 	import { Terminal } from '../types/Terminal';
 
+	// Pre-rendered HTML for the opening `whoami` (built and escaped server-side).
+	// (A legacy `export let` keeps this component out of runes mode, which its
+	// `bind:innerText` on an each-block item relies on.)
+	export let whoami: string | undefined = undefined;
+
 	let activeInput: HTMLDivElement;
 
-	const terminal = new Terminal();
+	const terminal = new Terminal(whoami);
+
+	// Only move focus to a new prompt once the visitor has typed into the
+	// terminal. Focusing the first prompt on hydrate would steal focus on page
+	// load, jump the scroll, and open the keyboard on mobile.
+	let interacted = false;
 
 	function callFocus(input: HTMLElement) {
-		input.focus();
+		if (interacted) input.focus();
 	}
 
 	function focusActiveInput() {
@@ -16,6 +26,7 @@
 	}
 
 	function handlePromptKeydown(e: KeyboardEvent) {
+		interacted = true;
 		terminal.handlePromptKeydown(e);
 		terminal.sessions = terminal.sessions;
 	}
@@ -35,7 +46,6 @@
 	tabindex="-1"
 	role="presentation"
 >
-	<div class="terminal-header"></div>
 	<div class="terminal-body">
 		{#each terminal.sessions as { prompt, command, output }, i (i)}
 			<div class="session">
@@ -69,66 +79,50 @@
 		flex-grow: 1;
 		display: flex;
 		flex-direction: column;
-		border-radius: 0.5em;
 		overflow: hidden;
 		height: 0;
-		margin-top: 1rem;
-		font-weight: bold;
 		font-size: 13px;
 		font-family: var(--font-mono);
+		background-color: var(--color-i);
 		border: 1px solid var(--color-border);
-		box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+		border-radius: 6px;
+		cursor: text;
 	}
 
-	.terminal-header {
-		background-color: var(--color-j);
-		height: 2.2em;
-		min-height: 2.2em;
-		display: flex;
-		align-items: center;
-		padding: 0 0.9em;
-		border-bottom: 1px solid var(--color-border);
-	}
-
-	.terminal-header::before {
-		content: '';
-		display: block;
-		width: 0.65em;
-		height: 0.65em;
-		border-radius: 50%;
-		background: #ff5f57;
-		box-shadow:
-			1.15em 0 0 #febc2e,
-			2.3em 0 0 #28c840;
-		flex-shrink: 0;
+	/* Stacked under the bio on mobile there's no grid row to fill, so give it
+	   a compact fixed height instead. */
+	@media (max-width: 800px) {
+		.terminal {
+			flex-grow: 0;
+			height: 15rem;
+		}
 	}
 
 	.terminal-body {
-		background-color: #0d0b09;
-		color: #e8e0d0;
-		padding: 1em;
+		color: var(--color-l);
+		padding: 1rem 1.1rem;
 		overflow-x: hidden;
+		overflow-y: auto;
 		flex-grow: 1;
 	}
 
 	.session {
 		display: grid;
 		grid-template-columns: auto 1fr;
-		gap: 1em;
+		gap: 0.75em;
 		margin-bottom: 0.6em;
 	}
 
 	.session .prompt {
-		flex-shrink: 1;
 		color: var(--color-c);
 	}
 
 	.session .command {
-		flex-grow: 1;
 		word-break: break-all;
 		border: 0px solid transparent;
 		outline: 0px solid transparent;
-		color: #e8e0d0;
+		color: var(--color-l);
+		font-weight: 400;
 	}
 
 	.session .command:focus {
@@ -138,7 +132,15 @@
 	.session .output {
 		grid-column: 1 / span 2;
 		white-space: pre-line;
-		line-height: 1.4em;
-		color: #b8b0a0;
+		line-height: 1.55;
+		color: var(--color-muted);
+		margin: 0.35em 0 0;
+		font-family: inherit;
+	}
+
+	.session .output :global(.k) {
+		display: inline-block;
+		min-width: 7ch;
+		color: var(--color-l);
 	}
 </style>
