@@ -13,9 +13,30 @@ npm run lint       # Run Prettier + ESLint checks
 npm run format     # Auto-format with Prettier
 npm run check      # Astro type checking
 npm run resume     # Regenerate the resume PDF from content (local tool; needs Gleam + Typst)
+npm run observe    # Record page loads at up to 60fps to spot flicker / pop-in / layout shift
+npm run lighthouse # Lighthouse category scores (median of 3), fails below 90
 ```
 
 `npm run test`, `npm run lint`, and `npm run check` are the main quality gates.
+
+### UX / performance tooling (`tools/observe/`)
+
+Both tools need `npm run build && npm run preview` running first (default URL
+`http://localhost:4321/`). Don't measure `npm run dev`: Vite injects CSS via JS there,
+so it shows a flash of unstyled content production doesn't have.
+
+- `npm run observe -- [--scenario load|scroll|songs] [--mobile] [--net slow4g] [--cpu 4]`
+  captures every painted frame (CDP screencast) plus a Chrome trace and layout-shift
+  sources into `.observe/<timestamp>/<scenario>/` (`frames/`, `video.mp4`,
+  `manifest.json`, `metrics.json`). Use `--url https://cadamsmith.dev/` to compare
+  against production. Throttle to see font swaps and late hydration.
+- `npm run lighthouse -- [--url …] [--desktop] [--runs n]` prints category medians
+  and lab metrics. The `Lighthouse` workflow runs it on every PR (mobile, `/` and
+  `/songs`) and posts the scores as a sticky comment; performance is informational in
+  CI because shared runners are noisy.
+
+Current baseline: 100 in all four categories on `/` (mobile and desktop); `/songs` best
+practices is 96 because YouTube embeds set cookies. Keep it at 90+.
 
 ### Resume generator (`tools/resume/`)
 
@@ -30,14 +51,21 @@ tool. See `tools/resume/README.md`.
 
 ## Architecture
 
-Personal portfolio site built with **Astro** + **Svelte 5** islands, deployed to **Cloudflare Pages** via `@astrojs/cloudflare`. Output mode is `static` — all pages are prerendered at build time.
+Personal portfolio site built with **Astro** + **Svelte 5** islands, deployed to **Cloudflare Pages** as static files (no adapter). Output mode is `static` — all pages are prerendered at build time, and CSS is inlined into the HTML (`build.inlineStylesheets: 'always'`).
 
 ### Content & Data Flow
 
 Site content lives in `src/content/` as markdown files with YAML frontmatter, managed by **Astro content collections** (schema in `src/content.config.ts`):
 
-- `skills/` — skill entries (name, group, order, imageFileName, url)
-- `timeline/` — work history entries (title, company, group, dates, order, url)
+- `skills/` — skill entries (name, group, order, `icon` as an Iconify name like `devicon:python`, url)
+- `timeline/` — work/education entries (title, company, group, dateRanges, location, coordinates, summary, bullets)
+- `projects/` — project cards (name, emoji, description, technologies, links, status)
+- `songs/` — music player playlist + `/songs` page (YouTube embed URLs)
+- `blurbs/` — hero and contact copy; `heroTags/` — the info tags under the hero heading
+
+Several fields (`resumeName`, `excludeFromResume`, `excludeFromSite`, `resumeTitle`,
+`resumeTechnologies`, `includeInResume`, `bullets`) exist for the resume generator; see
+the comments in `src/content.config.ts`. After content changes, consider `npm run resume`.
 
 Site-wide config (social links, email, resume URL) is in `src/config/siteResources.ts`.
 
@@ -45,18 +73,51 @@ Pages load content via `getCollection()` in Astro frontmatter — no API routes 
 
 ### Project structure
 
-- `src/pages/` — Astro file-based routing (index.astro)
-- `src/layouts/` — BaseLayout.astro (HTML shell, head, Header/Footer, View Transitions)
-- `src/components/` — Astro components (Header.astro, Footer.astro)
+- `src/pages/` — Astro file-based routing (`index.astro`, `songs.astro`, `404.astro`)
+- `src/layouts/` — BaseLayout.astro (HTML shell, head + fonts + meta description, Header/Footer, View Transitions)
+- `src/components/` — Astro components (Header.astro, Footer.astro, Icon.astro)
 - `src/lib/components/` — Svelte 5 components used as islands (`$props()`, `$state()` runes)
 - `src/lib/types/` — TypeScript interfaces for Project, Skill, TimelineItem, plus Option/Maybe utilities
 - `src/styles/global.scss` — global SCSS with CSS custom properties (`--color-a` through `--color-l`)
 - `src/content/` — markdown content files (source of truth for all portfolio data)
-- `public/images/` — images organized as `skills/`
+- `public/` — static assets (`images/`, `leaflet/` marker images, `resume.pdf`, `robots.txt`, `_headers`)
 
 ### Svelte Islands
 
-Interactive components are mounted as Svelte islands with `client:visible` (or `client:only="svelte"` for Leaflet/LocationMap which references `window` at module level). Static components (Header, Footer) are Astro components.
+Interactive components are mounted as Svelte islands with `client:visible`; `client:only="svelte"` is used for LocationMap and MusicPlayer, which are browser-only. Static components (Header, Footer) are Astro components.
+
+Guidelines that keep the page free of pop-in (verify with `npm run observe`):
+
+- **Render the initial state on the server.** Anything visible before hydration
+  (carousel arrows/dots, the active skills tab pill) should already be in the SSR HTML,
+  not appear when the island mounts.
+- **Server-render heavy content once.** SkillsWidget receives only group names; the
+  badges are passed as slot children from `index.astro` so their SVGs aren't duplicated
+  in island props.
+- **Load third parties lazily.** Leaflet (JS and CSS, via `?url`) and the YouTube API
+  load from an IntersectionObserver when near the viewport; YouTube uses
+  `youtube-nocookie.com`.
+- **Animate on user action only**, not on mount or font-swap re-measures.
+
+### Icons
+
+Icons are inline SVG rendered at build time — no runtime icon fetching or `<iconify-icon>`.
+
+- Astro files: `<Icon name="mdi:email" class="iconify-icon" />` (`src/components/Icon.astro` → `src/lib/icons.ts`, server-only).
+- Svelte islands with fixed icons: `import IconEmail from '~icons/mdi/email'` (`unplugin-icons`, compiled per component).
+- Data-driven icons (e.g. skills): resolve with `iconSvg()` in Astro frontmatter and render the string.
+- Available sets are the installed `@iconify-json/*` packages registered in `src/lib/icons.ts` (devicon, gcp, mdi, simple-icons, skill-icons). An unknown icon name fails the build; to use a new set, install `@iconify-json/<set>` and register it.
+- Svelte scoped styles don't reach a child icon component's `<svg>`; target it with `:global(.class)`.
+
+### Fonts
+
+Rubik (variable) and JetBrains Mono come from the installed `@fontsource` packages via
+Astro's Fonts API (`fonts` in `astro.config.ts`, `<Font>` tags in BaseLayout, which
+preload the latin subset). Use `var(--font-sans)` / `var(--font-mono)`, not font names.
+`src/lib/fonts/fontsourceLocal.ts` is a small provider that keeps each subset's
+unicode-range. The `Rubik Fallback` faces at the top of `global.scss` are hand-tuned
+per weight to minimise layout shift when the font swaps in — re-measure if the weights
+the site uses change.
 
 ### Styling
 
@@ -68,8 +129,17 @@ SCSS with CSS custom properties for the color palette. Components use scoped `<s
 | ----------- | --------------------------------------------------------------- |
 | Production  | https://cadamsmith.dev (alias for https://cadamsmith.pages.dev) |
 
-Cloudflare Pages deployment from `main` branch.
+Production deploys happen per release, not per merge: merging to `main` triggers
+`post-merge-bump.yml` (CalVer bump in `package.json`) → `release.yml` (GitHub release) →
+`deploy.yml` (`wrangler pages deploy`). The Pages Git integration only builds PR
+previews (`<branch>.cadamsmith.pages.dev`), which is the place to check
+Cloudflare-specific behaviour such as `_headers`. `main` is protected by a ruleset
+(squash-merge PRs, required CI and Cloudflare Pages checks).
 
 ### Cloudflare specifics
 
 Commit SHA and branch are available via `CF_PAGES_COMMIT_SHA` and `CF_PAGES_BRANCH` environment variables at build time. App version is read from `package.json`.
+
+`public/_headers` sets `Cache-Control: public, max-age=31536000, immutable` on
+content-hashed `/_astro/*` files. Unknown paths serve `404.html` with a 404 status
+(there's no SPA fallback).
