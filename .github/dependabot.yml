@@ -14,6 +14,11 @@ updates:
         update-types:
           - 'minor'
           - 'patch'
+      # Security updates ignore version-update groups, so bundle them separately
+      npm-security:
+        applies-to: security-updates
+        patterns:
+          - '*'
     open-pull-requests-limit: 5
     # Add labels to PRs
     labels:
@@ -31,6 +36,10 @@ updates:
       day: 'saturday'
       time: '06:00'
       timezone: 'America/New_York'
+    groups:
+      github-actions:
+        patterns:
+          - '*'
     open-pull-requests-limit: 5
     labels:
       - 'dependencies'
