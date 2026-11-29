@@ -26,12 +26,16 @@
 <div class="timeline-selector">
 	<button
 		class:selected={currentGroup === 'Work'}
-		onclick={() => handleGroupChange('Work')}>Work</button
+		onclick={() => handleGroupChange('Work')}
 	>
+		Work
+	</button>
 	<button
 		class:selected={currentGroup === 'Education'}
-		onclick={() => handleGroupChange('Education')}>Education</button
+		onclick={() => handleGroupChange('Education')}
 	>
+		Education
+	</button>
 </div>
 
 <div class="timeline">
