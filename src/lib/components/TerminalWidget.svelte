@@ -48,6 +48,7 @@
 						bind:innerText={command}
 						onkeydown={handlePromptKeydown}
 						role="textbox"
+						aria-label="Terminal command"
 						tabindex="0"
 						use:callFocus
 						bind:this={activeInput}
@@ -74,7 +75,7 @@
 		margin-top: 1rem;
 		font-weight: bold;
 		font-size: 13px;
-		font-family: 'JetBrains Mono', monospace;
+		font-family: var(--font-mono);
 		border: 1px solid var(--color-border);
 		box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
 	}

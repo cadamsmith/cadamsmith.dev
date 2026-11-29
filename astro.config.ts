@@ -1,7 +1,49 @@
 import { defineConfig } from 'astro/config';
 import svelte from '@astrojs/svelte';
+import Icons from 'unplugin-icons/vite';
+import { fontsourceLocal } from './src/lib/fonts/fontsourceLocal';
 
 export default defineConfig({
 	integrations: [svelte()],
-	output: 'static'
+	output: 'static',
+	// Ship CSS inside the HTML instead of as render-blocking <link> requests: it's
+	// small, and saves a round trip before first paint.
+	build: { inlineStylesheets: 'always' },
+	// Fonts are preloaded and have metric-matched fallbacks (size-adjust etc.), so text
+	// doesn't reflow when the webfont swaps in. Use via `var(--font-sans)` /
+	// `var(--font-mono)`; the <Font> tags in BaseLayout emit the @font-face + preloads.
+	fonts: [
+		{
+			name: 'Rubik Variable',
+			cssVariable: '--font-sans',
+			provider: fontsourceLocal('@fontsource-variable/rubik'),
+			weights: ['300 900'],
+			subsets: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext', 'hebrew', 'arabic'],
+			// Hand-tuned per-weight fallback faces live in global.scss: Astro's generated
+			// one covers the whole variable weight range with regular Arial (no bold).
+			fallbacks: ['Rubik Fallback', 'sans-serif'],
+			optimizedFallbacks: false
+		},
+		{
+			name: 'JetBrains Mono',
+			cssVariable: '--font-mono',
+			provider: fontsourceLocal('@fontsource/jetbrains-mono'),
+			weights: ['400'],
+			subsets: ['latin', 'latin-ext', 'cyrillic', 'cyrillic-ext', 'greek', 'vietnamese'],
+			fallbacks: ['monospace']
+		}
+	],
+	vite: {
+		// Fixed icons in Svelte islands compile to inline-SVG components at build time
+		// (`import IconX from '~icons/mdi/x'`) — no runtime fetch from the Iconify API.
+		plugins: [
+			Icons({
+				compiler: 'svelte',
+				scale: 1,
+				defaultStyle: 'vertical-align:-0.125em',
+				// Fail the build on a typo'd icon name instead of rendering nothing.
+				autoInstall: false
+			})
+		]
+	}
 });

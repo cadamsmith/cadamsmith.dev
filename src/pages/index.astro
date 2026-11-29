@@ -1,8 +1,12 @@
 ---
 import { getCollection, getEntry, render } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { iconSvg } from '../lib/icons';
 import { siteResources } from '../config/siteResources';
 import SkillsWidget from '../lib/components/SkillsWidget.svelte';
+import SkillBadge from '../lib/components/SkillBadge.svelte';
+import { orderSkillGroups } from '../lib/skillGroups';
 import TerminalWidget from '../lib/components/TerminalWidget.svelte';
 import Timeline from '../lib/components/Timeline.svelte';
 import MusicPlayer from '../lib/components/MusicPlayer.svelte';
@@ -27,9 +31,10 @@ const skills: Skill[] = skillEntries
 		group: entry.data.group,
 		order: entry.data.order,
 		url: entry.data.url,
-		icon: entry.data.icon
+		iconSvg: iconSvg(entry.data.icon, { class: 'skill-badge-icon' })
 	}))
 	.sort((a, b) => a.order - b.order);
+const skillGroups = orderSkillGroups(skills.map((skill) => skill.group));
 
 // The resume shows every bullet; the site shows only the first few per role.
 const TIMELINE_HIGHLIGHT_COUNT = 2;
@@ -91,7 +96,7 @@ const heroTags = heroTagEntries.sort((a, b) => a.data.order - b.data.order);
 						data-years-template={isYearsTag ? tag.data.label : undefined}
 						data-work-ranges={isYearsTag ? JSON.stringify(workDateRanges) : undefined}
 					>
-						<iconify-icon class="iconify-icon" icon={tag.data.icon} />
+						<Icon class="iconify-icon" name={tag.data.icon} />
 						<span class="hero-info-tag-text">
 							{tag.data.label
 								.replace('{years}', String(yearsOfWorkExperience))
@@ -116,7 +121,17 @@ const heroTags = heroTagEntries.sort((a, b) => a.data.order - b.data.order);
 	<section>
 		<h2>Technologies</h2>
 
-		<SkillsWidget skills={skills} client:visible />
+		<SkillsWidget groups={skillGroups} client:visible>
+			{skillGroups.map((group, i) => (
+				<div class="skills-list" data-group={group} hidden={i !== 0}>
+					{skills
+						.filter((skill) => skill.group === group)
+						.map((skill) => (
+							<SkillBadge skill={skill} selected={true} />
+						))}
+				</div>
+			))}
+		</SkillsWidget>
 	</section>
 	<section class="bg-color">
 		<h2>Experience</h2>
@@ -144,19 +159,19 @@ const heroTags = heroTagEntries.sort((a, b) => a.data.order - b.data.order);
 
 				<div class="contact-links">
 					<a href={`mailto:${siteResources.emailAddress}`}>
-						<iconify-icon class="iconify-icon" icon="mdi:email"></iconify-icon>
+						<Icon class="iconify-icon" name="mdi:email" />
 						Email
 					</a>
 					<a href={siteResources.resumeUrl} target="_blank">
-						<iconify-icon class="iconify-icon" icon="mdi:file-pdf-box"></iconify-icon>
+						<Icon class="iconify-icon" name="mdi:file-pdf-box" />
 						Resume
 					</a>
 					<a href={siteResources.linkedInUrl} target="_blank">
-						<iconify-icon class="iconify-icon" icon="mdi:linkedin"></iconify-icon>
+						<Icon class="iconify-icon" name="mdi:linkedin" />
 						LinkedIn
 					</a>
 					<a href={siteResources.githubUrl} target="_blank">
-						<iconify-icon class="iconify-icon" icon="mdi:github"></iconify-icon>
+						<Icon class="iconify-icon" name="mdi:github" />
 						GitHub
 					</a>
 				</div>

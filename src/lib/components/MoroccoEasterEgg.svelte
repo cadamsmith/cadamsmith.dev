@@ -203,7 +203,7 @@
 		justify-content: center;
 		background:
 			radial-gradient(circle at 50% 42%, #c1272d 0%, #9a1c26 45%, #6d141c 100%), #6d141c;
-		font-family: 'Rubik Variable', sans-serif;
+		font-family: var(--font-sans);
 	}
 
 	.zellige {
@@ -337,7 +337,7 @@
 		border: 1px solid rgba(243, 210, 137, 0.4);
 		border-radius: 0.3em;
 		padding: 0.05em 0.4em;
-		font-family: 'JetBrains Mono', monospace;
+		font-family: var(--font-mono);
 	}
 
 	@keyframes draw {

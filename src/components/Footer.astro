@@ -1,6 +1,7 @@
 ---
 import pkg from '../../package.json';
 import { siteResources } from '../config/siteResources';
+import Icon from './Icon.astro';
 
 const deploySha =
 	import.meta.env.DEPLOY_COMMIT_SHA || import.meta.env.CF_PAGES_COMMIT_SHA;
@@ -14,7 +15,7 @@ const appVersion = pkg.version;
 		<span class="powered-by">
 			Powered by
 			<a class="icon-link astro-link" href="https://astro.build/" target="_blank">
-				<iconify-icon class="iconify-icon" icon="skill-icons:astro"></iconify-icon>
+				<Icon class="iconify-icon" name="skill-icons:astro" />
 				<span>Astro</span>
 			</a>
 		</span>
@@ -25,10 +26,7 @@ const appVersion = pkg.version;
 				href="https://pages.cloudflare.com/"
 				target="_blank"
 			>
-				<iconify-icon
-					class="iconify-icon"
-					icon="skill-icons:cloudflare-dark"
-				></iconify-icon>
+				<Icon class="iconify-icon" name="skill-icons:cloudflare-dark" />
 				<span>Cloudflare Pages</span>
 			</a>
 		</span>
@@ -57,7 +55,7 @@ const appVersion = pkg.version;
 		</div>
 
 		<a class="icon-link" href={siteResources.repositoryUrl} target="_blank">
-			<iconify-icon class="iconify-icon" icon="skill-icons:github-dark"></iconify-icon>
+			<Icon class="iconify-icon" name="skill-icons:github-dark" />
 			Source
 		</a>
 	</div>

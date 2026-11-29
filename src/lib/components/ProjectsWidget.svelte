@@ -5,6 +5,8 @@
 	} from 'embla-carousel';
 	import type { Project } from '$lib/types/Project';
 	import ProjectCard from './ProjectCard.svelte';
+	import IconChevronLeft from '~icons/mdi/chevron-left';
+	import IconChevronRight from '~icons/mdi/chevron-right';
 
 	interface Props {
 		projects: Project[];
@@ -22,7 +24,15 @@
 	// True only when the cards overflow the viewport — i.e. there's something to
 	// page/loop through. When everything fits, Embla reports a single snap and we
 	// hide the arrows, dots and edge fades entirely.
-	let scrollable = $state(false);
+	//
+	// Embla can only measure this after hydration, so seed it with a server-side
+	// estimate; otherwise the arrows, dots and fades all pop in once the island
+	// hydrates. At the widest layout (1080px body) at most 3 slides (≤19rem each
+	// + 1.25rem gutter) fit, so more than that always overflows. Embla's measurement
+	// replaces this guess on mount.
+	const MAX_SLIDES_THAT_FIT = 3;
+	// svelte-ignore state_referenced_locally
+	let scrollable = $state(projects.length > MAX_SLIDES_THAT_FIT);
 
 	function reducedMotion(): boolean {
 		return (
@@ -76,7 +86,7 @@
 			onclick={prev}
 			aria-label="Previous projects"
 		>
-			<iconify-icon class="iconify-icon" icon="mdi:chevron-left"></iconify-icon>
+			<IconChevronLeft class="iconify-icon" />
 		</button>
 	{/if}
 
@@ -97,7 +107,7 @@
 			onclick={next}
 			aria-label="Next projects"
 		>
-			<iconify-icon class="iconify-icon" icon="mdi:chevron-right"></iconify-icon>
+			<IconChevronRight class="iconify-icon" />
 		</button>
 	{/if}
 </div>
@@ -222,45 +232,61 @@
 		display: flex;
 		align-items: center;
 		justify-content: center;
-		gap: 0.85rem;
+		gap: 0.45rem;
 		margin-top: 1rem;
 	}
 
 	.dots {
 		display: flex;
 		align-items: center;
-		gap: 0.4rem;
 	}
 
+	/* The button is a 24px tap target (WCAG 2.5.8); the visible dot is drawn by
+	   ::before so it stays small. */
 	.dot {
-		width: 0.5rem;
-		height: 0.5rem;
+		display: grid;
+		place-items: center;
+		width: 1.5rem;
+		height: 1.5rem;
 		padding: 0;
 		border: none;
 		border-radius: 999px;
-		background-color: var(--color-border);
+		background: none;
 		cursor: pointer;
+		transition: width 0.18s ease;
+	}
+
+	.dot::before {
+		content: '';
+		width: 0.5rem;
+		height: 0.5rem;
+		border-radius: 999px;
+		background-color: var(--color-border);
 		transition:
 			width 0.18s ease,
 			background-color 0.18s ease;
 	}
 
-	.dot:hover {
+	.dot:hover::before {
 		background-color: var(--color-muted);
 	}
 
 	.dot.active {
+		width: 2rem;
+	}
+
+	.dot.active::before {
 		width: 1.4rem;
 		background-color: var(--color-c);
 	}
 
 	.dot:focus-visible {
 		outline: 2px solid var(--color-h);
-		outline-offset: 2px;
+		outline-offset: -2px;
 	}
 
 	.counter {
-		font-family: 'JetBrains Mono', monospace;
+		font-family: var(--font-mono);
 		font-size: 0.72rem;
 		letter-spacing: 0.06em;
 		color: var(--color-muted);

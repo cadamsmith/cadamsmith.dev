@@ -1,0 +1,6 @@
+# Cloudflare Pages response headers. https://developers.cloudflare.com/pages/configuration/headers/
+
+# Build output under /_astro/ (JS, CSS, fonts) is content-hashed: a changed file gets a
+# new URL, so it's safe to cache forever. Pages' default here is 4h + revalidate.
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable

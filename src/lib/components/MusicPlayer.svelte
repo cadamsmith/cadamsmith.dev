@@ -1,6 +1,12 @@
 <script lang="ts">
 	import { onMount, onDestroy } from 'svelte';
 	import type { YTPlayer, YTPlayerOptions } from '../types/youtube';
+	import IconMusicNote from '~icons/mdi/music-note';
+	import IconPause from '~icons/mdi/pause';
+	import IconPlay from '~icons/mdi/play';
+	import IconPlaylistMusic from '~icons/mdi/playlist-music';
+	import IconSkipNext from '~icons/mdi/skip-next';
+	import IconSkipPrevious from '~icons/mdi/skip-previous';
 
 	interface TrackInput {
 		title: string;
@@ -56,7 +62,21 @@
 		if (tracks.length === 0) return;
 
 		index = Math.floor(Math.random() * tracks.length);
-		loadApi();
+
+		// The YouTube API + embed is ~1.1MB of third-party JS. Defer it until the
+		// player is near the viewport so visitors who never scroll to it (and the
+		// initial page load) don't pay for it; the margin gives it a head start so
+		// it's normally ready by the time it's on screen.
+		const observer = new IntersectionObserver(
+			(entries) => {
+				if (!entries.some((entry) => entry.isIntersecting)) return;
+				observer.disconnect();
+				loadApi();
+			},
+			{ rootMargin: '600px 0px' }
+		);
+		observer.observe(root);
+		return () => observer.disconnect();
 	});
 
 	onDestroy(() => {
@@ -98,6 +118,8 @@
 		if (!window.YT?.Player || !host) return;
 
 		const options: YTPlayerOptions = {
+			// Privacy-enhanced mode: no third-party cookies until playback.
+			host: 'https://www.youtube-nocookie.com',
 			videoId: tracks[index].videoId,
 			width: '100%',
 			height: '215',
@@ -179,7 +201,7 @@
 						<span></span>
 					</span>
 				{:else}
-					<iconify-icon icon="mdi:music-note"></iconify-icon>
+					<IconMusicNote />
 				{/if}
 				<span class="now-playing-label">{current?.title ?? 'now playing'}</span>
 			</span>
@@ -192,20 +214,24 @@
 					aria-expanded={showPlaylist}
 					class:active={showPlaylist}
 				>
-					<iconify-icon icon="mdi:playlist-music"></iconify-icon>
+					<IconPlaylistMusic />
 				</button>
 				<button onclick={previousSong} disabled={!isReady} aria-label="Previous Song">
-					<iconify-icon icon="mdi:skip-previous"></iconify-icon>
+					<IconSkipPrevious />
 				</button>
 				<button
 					onclick={togglePlay}
 					disabled={!isReady}
 					aria-label={isPlaying ? 'Pause' : 'Play'}
 				>
-					<iconify-icon icon={isPlaying ? 'mdi:pause' : 'mdi:play'}></iconify-icon>
+					{#if isPlaying}
+						<IconPause />
+					{:else}
+						<IconPlay />
+					{/if}
 				</button>
 				<button onclick={nextSong} disabled={!isReady} aria-label="Next Song">
-					<iconify-icon icon="mdi:skip-next"></iconify-icon>
+					<IconSkipNext />
 				</button>
 			</div>
 		</div>
@@ -229,10 +255,11 @@
 									<span></span>
 								</span>
 							{:else}
-								<iconify-icon
-									class="track-icon"
-									icon={i === index ? 'mdi:play' : 'mdi:music-note'}
-								></iconify-icon>
+								{#if i === index}
+									<IconPlay class="track-icon" />
+								{:else}
+									<IconMusicNote class="track-icon" />
+								{/if}
 							{/if}
 							<span class="track-text">
 								<span class="track-title">{track.title}</span>
@@ -308,7 +335,7 @@
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		color: var(--color-c);
-		font-family: 'JetBrains Mono', monospace;
+		font-family: var(--font-mono);
 	}
 
 	.now-playing-label {
@@ -400,13 +427,13 @@
 		color: var(--color-c);
 	}
 
-	.track-icon {
+	.track :global(.track-icon) {
 		flex-shrink: 0;
 		font-size: 1em;
 		color: var(--color-muted);
 	}
 
-	.track.active .track-icon {
+	.track.active :global(.track-icon) {
 		color: var(--color-c);
 	}
 
