@@ -1,0 +1,169 @@
+name: Dependabot auto-merge
+
+# Squash-merges Dependabot PRs whose highest bump is minor or patch, once every
+# status check required by the `main` ruleset has passed on the PR's head commit.
+#
+# Why it works this way:
+# - It merges with the cadamsmith-dev-bot app token, not GITHUB_TOKEN: pushes made with
+#   GITHUB_TOKEN don't trigger workflows, so a GITHUB_TOKEN merge would skip
+#   post-merge-bump → release → deploy.
+# - That app can bypass the ruleset, so GitHub won't hold its merge for checks or
+#   for "branch must be up to date". This workflow enforces both itself: it waits
+#   for the ruleset's required checks on the exact head SHA and merges with
+#   --match-head-commit, and if the PR is behind main it updates the branch instead
+#   (the resulting push re-runs CI and this workflow).
+# - Runs triggered by Dependabot can only read *Dependabot* secrets, so
+#   BOT_APP_ID / BOT_APP_PRIVATE_KEY must exist as Dependabot secrets as well as
+#   Actions secrets (runs re-triggered by the app's branch update use the latter).
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Dependabot PR number to evaluate (dry run — reports, never merges)
+        required: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+# Per PR: a newer push supersedes the older run. (A single shared group would drop
+# queued runs — GitHub keeps only one pending run per group.)
+concurrency:
+  group: dependabot-auto-merge-${{ inputs.pr || github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  auto-merge:
+    if: >
+      github.event_name == 'workflow_dispatch' ||
+      github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Resolve PR
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ inputs.pr || github.event.pull_request.number }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/pulls/$NUMBER" --jq '"author=\(.user.login)\nhead_ref=\(.head.ref)"' >> "$GITHUB_OUTPUT"
+          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
+
+      # On pull_request events, fetch-metadata reads the event payload. The app's
+      # branch updates add non-Dependabot merge commits, hence skip-commit-verification;
+      # the PR author is still checked above / below.
+      - name: Dependabot metadata
+        id: meta
+        if: github.event_name == 'pull_request'
+        uses: dependabot/fetch-metadata@v2
+        with:
+          github-token: ${{ github.token }}
+          skip-commit-verification: true
+
+      - name: Decide
+        id: decide
+        env:
+          AUTHOR: ${{ steps.pr.outputs.author }}
+          UPDATE_TYPE: ${{ steps.meta.outputs.update-type }}
+          DEPS: ${{ steps.meta.outputs.dependency-names }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          echo "PR #${{ steps.pr.outputs.number }} by $AUTHOR: ${UPDATE_TYPE:-n/a} ($DEPS)"
+          if [ "$AUTHOR" != "dependabot[bot]" ]; then
+            echo "Not a Dependabot PR; nothing to do."; echo "go=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "Dry run: skipping the semver gate (fetch-metadata needs a pull_request event)."
+            echo "go=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          # update-type is the highest bump in the PR, so a grouped PR containing any
+          # major is left for a human.
+          case "$UPDATE_TYPE" in
+            version-update:semver-minor|version-update:semver-patch)
+              echo "go=true" >> "$GITHUB_OUTPUT" ;;
+            *)
+              echo "Leaving ${UPDATE_TYPE:-unknown update type} for manual review."
+              echo "go=false" >> "$GITHUB_OUTPUT" ;;
+          esac
+
+      - name: App token
+        id: app-token
+        if: steps.decide.outputs.go == 'true'
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ secrets.BOT_APP_ID }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+
+      - name: Wait for required checks, then merge
+        if: steps.decide.outputs.go == 'true'
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          PR: ${{ steps.pr.outputs.number }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          required=$(gh api "repos/$repo/rules/branches/main" \
+            --jq '[.[] | select(.type == "required_status_checks") | .parameters.required_status_checks[].context] | unique | .[]')
+          echo "Required checks:"; echo "$required" | sed 's/^/  - /'
+
+          for attempt in $(seq 1 80); do
+            pr_json=$(gh api "repos/$repo/pulls/$PR")
+            state=$(jq -r .state <<< "$pr_json")
+            sha=$(jq -r .head.sha <<< "$pr_json")
+            if [ "$state" != "open" ]; then echo "PR is $state; stopping."; exit 0; fi
+
+            # Behind main → update the branch rather than merge a stale base. The push
+            # (made with the app token) re-runs CI and this workflow for the new head.
+            behind=$(gh api "repos/$repo/compare/main...$sha" --jq .behind_by)
+            if [ "$behind" -gt 0 ]; then
+              echo "Head $sha is $behind commit(s) behind main."
+              if [ "$DRY_RUN" = "true" ]; then echo "Dry run: would update the branch."; exit 0; fi
+              gh api -X PUT "repos/$repo/pulls/$PR/update-branch" -f expected_head_sha="$sha" > /dev/null
+              echo "Updated branch; the new head will be evaluated by the next run."
+              exit 0
+            fi
+
+            # Latest run of each check (check-runs and commit statuses) on this exact SHA.
+            results=$( {
+              gh api "repos/$repo/commits/$sha/check-runs?filter=latest&per_page=100" --paginate \
+                --jq '.check_runs[] | "\(.name)\t\(if .status == "completed" then .conclusion else "pending" end)"'
+              gh api "repos/$repo/commits/$sha/status" \
+                --jq '.statuses[] | "\(.context)\t\(.state)"'
+            } )
+
+            pending=0; failed=0
+            while IFS= read -r ctx; do
+              [ -z "$ctx" ] && continue
+              outcome=$(awk -F'\t' -v c="$ctx" '$1 == c { print $2; exit }' <<< "$results")
+              case "$outcome" in
+                success|skipped|neutral) ;;
+                ""|pending|queued|in_progress) pending=1 ;;
+                *) echo "Required check '$ctx' is '$outcome'."; failed=1 ;;
+              esac
+            done <<< "$required"
+
+            if [ "$failed" = 1 ]; then echo "Not merging."; exit 1; fi
+            if [ "$pending" = 0 ]; then
+              echo "All required checks passed on $sha."
+              if [ "$DRY_RUN" = "true" ]; then echo "Dry run: would squash-merge PR #$PR."; exit 0; fi
+              # Re-check right before merging: another Dependabot PR may have merged
+              # while we waited, which would make this one stale.
+              behind=$(gh api "repos/$repo/compare/main...$sha" --jq .behind_by)
+              if [ "$behind" -gt 0 ]; then
+                gh api -X PUT "repos/$repo/pulls/$PR/update-branch" -f expected_head_sha="$sha" > /dev/null
+                echo "main moved while waiting; updated the branch instead of merging."
+                exit 0
+              fi
+              gh pr merge "$PR" --repo "$repo" --squash --match-head-commit "$sha"
+              exit 0
+            fi
+            echo "Waiting for required checks on $sha (attempt $attempt)…"
+            sleep 30
+          done
+          echo "Timed out waiting for required checks."
+          exit 1

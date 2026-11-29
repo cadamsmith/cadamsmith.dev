@@ -136,6 +136,12 @@ previews (`<branch>.cadamsmith.pages.dev`), which is the place to check
 Cloudflare-specific behaviour such as `_headers`. `main` is protected by a ruleset
 (squash-merge PRs, required CI and Cloudflare Pages checks).
 
+Dependabot PRs whose highest bump is minor/patch are squash-merged by
+`dependabot-auto-merge.yml` once the ruleset's required checks pass on the head commit
+(majors are left for review). It merges with the `cadamsmith-dev-bot` app token so the
+bump → release → deploy chain runs, which is why `BOT_APP_ID` / `BOT_APP_PRIVATE_KEY`
+must also exist as Dependabot secrets.
+
 ### Cloudflare specifics
 
 Commit SHA and branch are available via `CF_PAGES_COMMIT_SHA` and `CF_PAGES_BRANCH` environment variables at build time. App version is read from `package.json`.
