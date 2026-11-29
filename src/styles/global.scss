@@ -52,23 +52,23 @@
 }
 
 :root {
-	/* Warm charcoal + a single amber accent. Variable names predate the palette;
+	/* Cool graphite + a single coral accent. Variable names predate the palette;
 	   roles: a header/footer, b deepest, c accent, e/f/surface page, h accent
 	   hover, i/k card, j raised, l text. */
-	--color-a: #141311;
-	--color-b: #0f0e0d;
-	--color-c: #f2a541;
-	--color-e: #141311;
-	--color-f: #141311;
-	--color-h: #ffbf6b;
-	--color-i: #1b1a17;
-	--color-j: #24221e;
-	--color-k: #1b1a17;
-	--color-l: #ebe6dd;
-	--color-border: #2c2a26;
-	--color-muted: #a39b8f;
-	--color-surface: #141311;
-	--color-on-accent: #1a1206;
+	--color-a: #111315;
+	--color-b: #0b0c0e;
+	--color-c: #ff7a59;
+	--color-e: #111315;
+	--color-f: #111315;
+	--color-h: #ff9a80;
+	--color-i: #181b1e;
+	--color-j: #202428;
+	--color-k: #181b1e;
+	--color-l: #e8eaed;
+	--color-border: #262a2f;
+	--color-muted: #9aa1ab;
+	--color-surface: #111315;
+	--color-on-accent: #1a0d08;
 }
 
 html {

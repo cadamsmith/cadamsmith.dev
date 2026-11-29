@@ -119,7 +119,7 @@ the site uses change.
 
 ### Styling
 
-SCSS with CSS custom properties for the color palette: warm charcoal surfaces and a single amber accent (`--color-c`, hover `--color-h`, text on accent `--color-on-accent`). Keep the accent for links, the one primary button and active states. Components use scoped `<style>` blocks. Formatting uses **tabs** (not spaces), single quotes, print width 90 — enforced by Prettier.
+SCSS with CSS custom properties for the color palette: cool graphite surfaces and a single coral accent (`--color-c`, hover `--color-h`, text on accent `--color-on-accent`). Keep the accent for links, the one primary button and active states. Components use scoped `<style>` blocks. Formatting uses **tabs** (not spaces), single quotes, print width 90 — enforced by Prettier.
 
 ### Deployed environments
 
