@@ -6,4 +6,6 @@ technologies: ['BigQuery', 'Dataform', 'Python']
 githubUrl: 'https://github.com/cadamsmith/airfare-drift'
 status: 'WIP'
 order: 5
+# Hidden until the project is ready to show.
+excludeFromSite: true
 ---

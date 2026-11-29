@@ -49,15 +49,17 @@
 	</ul>
 
 	<div class="project-actions">
-		<a
-			class="action-btn code-btn"
-			href={project.githubUrl}
-			target="_blank"
-			rel="noopener noreferrer"
-		>
-			<IconCodeTags class="iconify-icon" />
-			<span>Code</span>
-		</a>
+		{#if project.githubUrl}
+			<a
+				class="action-btn code-btn"
+				href={project.githubUrl}
+				target="_blank"
+				rel="noopener noreferrer"
+			>
+				<IconCodeTags class="iconify-icon" />
+				<span>Code</span>
+			</a>
+		{/if}
 		{#if project.liveUrl}
 			<a
 				class="action-btn live-btn"

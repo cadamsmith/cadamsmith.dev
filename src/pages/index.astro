@@ -67,6 +67,7 @@ const songs = songEntries.map((entry) => ({
 
 const projectEntries = await getCollection('projects');
 const projects: Project[] = projectEntries
+	.filter((entry) => !entry.data.excludeFromSite)
 	.map((entry) => ({ ...entry.data }))
 	.sort((a, b) => a.order - b.order);
 

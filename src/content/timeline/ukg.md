@@ -1,5 +1,5 @@
 ---
-title: 'Software Engineer II'
+title: 'Software Engineer'
 company: 'UKG'
 group: 'Work'
 dateRanges:
