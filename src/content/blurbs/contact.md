@@ -1,4 +1,4 @@
 ---
 ---
 
-I'm always up for talking shop — developer tooling, data platforms, or dragging legacy .NET apps into the present. If you're working on something in that space, or just want to compare notes, reach out.
+I help teams move legacy ASP.NET apps to modern .NET, and make BigQuery and Dataform pipelines fast, tested and affordable. If that's a problem you have, tell me about it.

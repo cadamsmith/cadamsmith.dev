@@ -1,5 +1,5 @@
 ---
-label: 'Software Engineer II @ UKG'
+label: 'Software Engineer @ UKG'
 icon: 'mdi:wrench'
 order: 1
 ---

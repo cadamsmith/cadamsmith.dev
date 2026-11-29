@@ -83,12 +83,15 @@ const projects = defineCollection({
 		// Resume-only override for the tech tags; the site always uses `technologies`.
 		// Consumed only by tools/resume. Falls back to `technologies` when absent.
 		resumeTechnologies: z.array(z.string()).min(1).optional(),
-		githubUrl: z.string(),
+		// Omit when the repo is private; the card then shows only the live link.
+		githubUrl: z.string().optional(),
 		liveUrl: z.string().optional(),
 		liveLabel: z.string().optional(),
 		status: z.enum(['WIP', 'Stable', 'Archived']).optional(),
 		order: z.number(),
-		includeInResume: z.boolean().optional()
+		includeInResume: z.boolean().optional(),
+		// Site-only: hides the project from the Projects grid (e.g. not ready to show).
+		excludeFromSite: z.boolean().optional()
 	})
 });
 

@@ -3,7 +3,7 @@ export interface Project {
 	emoji: string;
 	description: string;
 	technologies: string[];
-	githubUrl: string;
+	githubUrl?: string;
 	liveUrl?: string;
 	liveLabel?: string;
 	status?: 'WIP' | 'Stable' | 'Archived';
