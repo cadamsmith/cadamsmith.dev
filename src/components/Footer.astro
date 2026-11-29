@@ -25,7 +25,9 @@ const appVersion = pkg.version;
 				href="https://pages.cloudflare.com/"
 				target="_blank"
 			>
-				<iconify-icon class="iconify-icon" icon="skill-icons:cloudflare-dark"
+				<iconify-icon
+					class="iconify-icon"
+					icon="skill-icons:cloudflare-dark"
 				></iconify-icon>
 				<span>Cloudflare Pages</span>
 			</a>
@@ -34,19 +36,17 @@ const appVersion = pkg.version;
 
 	<div class="source-info">
 		<div class="versioning-info">
-			{
-				deploySha && deployBranch ? (
-					<a
-						class="deploy-info-link"
-						href={`${siteResources.repositoryUrl}/commit/${deploySha}`}
-						target="_blank"
-					>
-						{deployBranch} @ {deploySha.slice(0, 7)}
-					</a>
-				) : (
-					<span>LOCAL</span>
-				)
-			}
+			{deploySha && deployBranch ? (
+				<a
+					class="deploy-info-link"
+					href={`${siteResources.repositoryUrl}/commit/${deploySha}`}
+					target="_blank"
+				>
+					{deployBranch} @ {deploySha.slice(0, 7)}
+				</a>
+			) : (
+				<span>LOCAL</span>
+			)}
 
 			<a
 				href={`${siteResources.repositoryUrl}/releases/tag/v${appVersion}`}

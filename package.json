@@ -28,7 +28,7 @@
 		"husky": "^9.1.7",
 		"jiti": "^2.7.0",
 		"prettier": "^3.10.1",
-		"prettier-plugin-astro": "^0.14.0",
+		"prettier-plugin-astro": "^1.1.2",
 		"prettier-plugin-svelte": "^4.2.0",
 		"sass": "^1.108.2",
 		"svelte": "^5.59.2",
