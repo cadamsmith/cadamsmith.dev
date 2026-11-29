@@ -19,6 +19,11 @@ updates:
         applies-to: security-updates
         patterns:
           - '*'
+    # TS 7 is blocked until typescript-eslint and astro check support it
+    # (https://github.com/typescript-eslint/typescript-eslint/issues/10940)
+    ignore:
+      - dependency-name: 'typescript'
+        update-types: ['version-update:semver-major']
     open-pull-requests-limit: 5
     # Add labels to PRs
     labels:
