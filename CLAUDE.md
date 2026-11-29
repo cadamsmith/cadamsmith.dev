@@ -84,7 +84,7 @@ Pages load content via `getCollection()` in Astro frontmatter — no API routes 
 
 ### Svelte Islands
 
-Only interactive components are islands: TerminalWidget (`client:visible`), NavBrand (`client:load`), MoroccoEasterEgg (`client:idle`) and MusicPlayer (`client:only="svelte"`, browser-only). Svelte components with no interactivity (Timeline, ProjectCard, SkillBadge) are rendered without a `client:*` directive, so they ship no JS. Header and Footer are Astro components.
+Only interactive components are islands: TerminalWidget (`client:visible`), NavBrand (`client:load`), MoroccoEasterEgg (`client:idle`) and MusicPlayer (`client:idle`; server-renders the first track, shuffles on mount). Svelte components with no interactivity (Timeline, ProjectCard, SkillBadge) are rendered without a `client:*` directive, so they ship no JS. Header and Footer are Astro components.
 
 Guidelines that keep the page free of pop-in (verify with `npm run observe`):
 
@@ -94,7 +94,9 @@ Guidelines that keep the page free of pop-in (verify with `npm run observe`):
 - **Don't hydrate what isn't interactive.** Leave the `client:*` directive off static
   Svelte components rather than shipping their props (and inline SVGs) to the client.
 - **Load third parties on demand.** The YouTube API loads on the music player's first
-  play click (via `youtube-nocookie.com`), not on page load or scroll.
+  play click (via `youtube-nocookie.com`), not on page load or scroll. Its poster
+  thumbnails are fetched and resized at build time (`getImage` in `index.astro`,
+  `image.domains` in `astro.config.ts`), so they're served from this domain.
 - **Animate on user action only**, not on mount or font-swap re-measures.
 
 ### Icons
