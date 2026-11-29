@@ -49,6 +49,21 @@ and `typst` installed locally — it is intentionally **not** part of `npm run b
 or CI. Timeline entries carry an optional `bullets` field consumed only by this
 tool. See `tools/resume/README.md`.
 
+## GitHub issues
+
+Open issues are the backlog, and each one should describe the current state of the repo,
+not how things were when it was filed.
+
+- **Before starting an issue**, check it against the code. If part of it is already done
+  or the plan has changed, edit the issue body first.
+- **When a PR completes an issue**, reference it with `Fixes #n` so it closes on merge.
+  When a PR does only part of an issue, update the issue body to say what's left.
+- **Close issues that no longer apply**, with a comment saying why: already done,
+  superseded, or not planned. Don't leave "maybe someday" notes open without a trigger
+  for doing them.
+- **When you notice work outside the current task** (a bug, debt, a follow-up), file an
+  issue rather than leaving a TODO in the code.
+
 ## Architecture
 
 Personal portfolio site built with **Astro** + **Svelte 5** islands, deployed to **Cloudflare Pages** as static files (no adapter). Output mode is `static` — all pages are prerendered at build time, and CSS is inlined into the HTML (`build.inlineStylesheets: 'always'`).
