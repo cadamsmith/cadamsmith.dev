@@ -39,8 +39,10 @@ const appVersion = pkg.version;
 					class="deploy-info-link"
 					href={`${siteResources.repositoryUrl}/commit/${deploySha}`}
 					target="_blank"
+					title={`${deployBranch} @ ${deploySha.slice(0, 7)}`}
 				>
-					{deployBranch} @ {deploySha.slice(0, 7)}
+					<span class="deploy-branch">{deployBranch}</span>
+					<span>@ {deploySha.slice(0, 7)}</span>
 				</a>
 			) : (
 				<span>LOCAL</span>
@@ -102,6 +104,7 @@ const appVersion = pkg.version;
 
 	.source-info {
 		gap: 1em;
+		min-width: 0;
 	}
 
 	.versioning-info {
@@ -111,6 +114,21 @@ const appVersion = pkg.version;
 		font-size: 0.8em;
 
 		align-items: flex-end;
+		min-width: 0;
+	}
+
+	.deploy-info-link {
+		display: flex;
+		gap: 0.3em;
+		max-width: 100%;
+		white-space: nowrap;
+	}
+
+	/* Long PR-preview branch names truncate instead of stretching the footer. */
+	.deploy-branch {
+		max-width: 24ch;
+		overflow: hidden;
+		text-overflow: ellipsis;
 	}
 
 	.info {
