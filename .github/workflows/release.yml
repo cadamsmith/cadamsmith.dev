@@ -1,13 +1,15 @@
 name: Release
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - 'package.json'
+  workflow_dispatch:
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   release:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -19,19 +21,43 @@ jobs:
           private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
 
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          token: ${{ steps.app-token.outputs.token }}
 
-      - name: Get version
-        id: version
-        run: echo "value=$(node -e "console.log(require('./package.json').version)")" >> $GITHUB_OUTPUT
+      - name: Calculate next CalVer
+        id: calver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          YEAR=$(date -u +%Y)
+          MONTH=$(date -u +%m)
+          PREFIX="v${YEAR}.${MONTH}."
+
+          MAX_XX=$(gh release list --limit 100 --json tagName \
+            --jq "[.[] | .tagName | select(startswith(\"$PREFIX\")) | ltrimstr(\"$PREFIX\") | tonumber] | max // 0")
+
+          NEXT_XX=$(printf "%02d" $((10#$MAX_XX + 1)))
+          echo "version=${YEAR}.${MONTH}.${NEXT_XX}" >> "$GITHUB_OUTPUT"
+
+      - name: Bump package.json and push
+        run: |
+          VERSION="${{ steps.calver.outputs.version }}"
+          node -e "
+            const fs = require('fs');
+            const pkg = JSON.parse(fs.readFileSync('package.json', 'utf8'));
+            pkg.version = '$VERSION';
+            fs.writeFileSync('package.json', JSON.stringify(pkg, null, '\t') + '\n');
+          "
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add package.json
+          git commit -m "chore: release v$VERSION"
+          git push
 
       - name: Create release
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          VERSION="v${{ steps.version.outputs.value }}"
-
-          if gh release view "$VERSION" &>/dev/null; then
-            echo "Release $VERSION already exists, skipping."
-          else
-            gh release create "$VERSION" --title "$VERSION" --generate-notes --target ${{ github.sha }}
-          fi
+          VERSION="v${{ steps.calver.outputs.version }}"
+          gh release create "$VERSION" --title "$VERSION" --generate-notes --target "$(git rev-parse HEAD)"
