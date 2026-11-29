@@ -21,6 +21,7 @@ const now = new Date();
 
 const skillEntries = await getCollection('skills');
 const skills: Skill[] = skillEntries
+	.filter((entry) => !entry.data.excludeFromSite)
 	.map((entry) => ({
 		name: entry.data.name,
 		group: entry.data.group,
@@ -30,6 +31,8 @@ const skills: Skill[] = skillEntries
 	}))
 	.sort((a, b) => a.order - b.order);
 
+// The resume shows every bullet; the site shows only the first few per role.
+const TIMELINE_HIGHLIGHT_COUNT = 2;
 const timelineEntries = await getCollection('timeline');
 const timeline: TimelineItem[] = timelineEntries
 	.map((entry) => ({
@@ -40,7 +43,9 @@ const timeline: TimelineItem[] = timelineEntries
 		order: entry.data.order,
 		url: entry.data.url,
 		location: entry.data.location,
-		coordinates: entry.data.coordinates
+		coordinates: entry.data.coordinates,
+		summary: entry.data.summary,
+		highlights: entry.data.bullets?.slice(0, TIMELINE_HIGHLIGHT_COUNT) ?? []
 	}))
 	.sort((a, b) => b.order - a.order);
 const latestWorkLocation = timeline.find((item) => item.group === 'Work')?.location ?? '';
@@ -116,7 +121,7 @@ const heroTags = heroTagEntries.sort((a, b) => a.data.order - b.data.order);
 		<SkillsWidget skills={skills} client:visible />
 	</section>
 	<section class="bg-color">
-		<h2>My Journey</h2>
+		<h2>Experience</h2>
 
 		<div class="journey-split">
 			<div class="map-wrapper">
@@ -135,7 +140,7 @@ const heroTags = heroTagEntries.sort((a, b) => a.data.order - b.data.order);
 	<section>
 		<div class="contact-split">
 			<div class="left">
-				<h2>Contact Me</h2>
+				<h2>Contact</h2>
 
 				<ContactContent />
 

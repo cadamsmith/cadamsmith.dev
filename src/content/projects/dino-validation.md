@@ -7,5 +7,5 @@ githubUrl: 'https://github.com/cadamsmith/dino-validation'
 liveUrl: 'https://www.npmjs.com/package/dino-validation'
 liveLabel: 'NPM'
 status: 'WIP'
-order: 2
+order: 3
 ---

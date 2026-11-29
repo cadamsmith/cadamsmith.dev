@@ -6,6 +6,6 @@ technologies: ['JavaScript', 'HTML', 'CSS']
 githubUrl: 'https://github.com/cadamsmith/catan-board-generator'
 liveUrl: 'https://catanboard.app'
 liveLabel: 'Live Site'
-order: 1
+order: 4
 includeInResume: true
 ---

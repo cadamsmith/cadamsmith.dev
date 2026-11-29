@@ -5,5 +5,5 @@ description: 'A governed, tested dimensional warehouse for one thin transatlanti
 technologies: ['BigQuery', 'Dataform', 'Python']
 githubUrl: 'https://github.com/cadamsmith/airfare-drift'
 status: 'WIP'
-order: 3
+order: 5
 ---
