@@ -1,8 +1,10 @@
 ---
 ---
 
-I build data platforms and the tooling around them, and I'm drawn to the unglamorous work that makes teams faster.
+I build data platforms and the shared tooling that lets a team ship faster, and I check the numbers against production before anyone else has to.
 
-I'm a software engineer at [UKG](https://www.ukg.com/), where I build the Workforce Intelligence Hub, a BigQuery and Dataform platform that turns workforce data from 10,000+ enterprise tenants into anonymized industry benchmarks. Before that I was at [Auburn University Campus Web Solutions](https://cws.auburn.edu/cws), from co-op through full-time, building ASP.NET apps across the university.
+I'm a software engineer at [UKG](https://www.ukg.com/) on the Workforce Intelligence Hub, where my team builds the data pipeline behind it: BigQuery and Dataform pipelines that turn workforce data from 10,000+ enterprise tenants into anonymized industry benchmarks. I led the pipeline's bootstrap, onboarded the team onto it, and I'm the top contributor to its core repos. I've also led a 7-engineer feature team and built the generators, test framework, CI workflows and Claude Code skill that the team ships every benchmark through.
 
-I review thoroughly, document what I build, and help new developers get up to speed. Most of my side projects are tools I wished existed at work.
+Before that I was at [Auburn University Campus Web Solutions](https://cws.auburn.edu/cws), from co-op through full-time, building ASP.NET apps across the university.
+
+I review thoroughly, write docs that people actually use, and like the unglamorous work that makes teams faster. Most of my side projects are tools I wished existed at work.

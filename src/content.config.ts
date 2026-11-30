@@ -79,6 +79,9 @@ const projects = defineCollection({
 		name: z.string(),
 		emoji: z.string(),
 		description: z.string(),
+		// Resume-only one-line description, consumed only by tools/resume. Falls back to
+		// `description` when absent; the site always uses `description`.
+		resumeDescription: z.string().optional(),
 		technologies: z.array(z.string()).min(1),
 		// Resume-only override for the tech tags; the site always uses `technologies`.
 		// Consumed only by tools/resume. Falls back to `technologies` when absent.

@@ -8,7 +8,9 @@ It parses the markdown frontmatter, shapes the data (sorts, groups skills,
 formats date ranges, computes years of experience), writes `build/data.json`,
 and renders it through a [Typst](https://typst.app) template.
 
-This is a **local, on-demand tool** — it is not part of `npm run build` or CI.
+This is a **local, on-demand tool**: it isn't part of `npm run build`, and CI
+doesn't render the PDF (the template's font, Seravek, is macOS-only). CI does
+check that the committed PDF is current; see [Staying in sync](#staying-in-sync).
 
 ## Prerequisites
 
@@ -32,6 +34,22 @@ npm run resume
 Output is written directly to `public/resume.pdf` — the served asset — so the
 site picks up the new resume as soon as you regenerate. Review the diff before
 committing. (The intermediate `build/data.json` remains git-ignored.)
+
+## Staying in sync
+
+`generate` also writes `resume.lock`, which holds two hashes: the rendered data
+(`build/data.json`) plus the template, and the PDF itself. Commit it with
+`public/resume.pdf`.
+
+`gleam run -- check` (`npm run resume:check`) rebuilds the data without Typst
+and compares against the lock. It fails if content, `profile.yaml` or the
+template changed without regenerating, or if the PDF doesn't match the lock.
+CI runs it as the required `ci_resume` check. The template sets
+`date: none` so the same inputs always produce the same PDF bytes.
+
+The template also asserts the resume is exactly one page. If content spills
+onto a second page, `generate` fails without writing the lock, so the
+overflow can't be committed past the check either.
 
 ## Where the data comes from
 
