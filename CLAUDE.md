@@ -103,7 +103,11 @@ Pages load content via `getCollection()` in Astro frontmatter — no API routes 
 
 ### Svelte Islands
 
-Only interactive components are islands: TerminalWidget (`client:visible`), NavBrand (`client:load`), MoroccoEasterEgg (`client:idle`) and MusicPlayer (`client:idle`; server-renders the first track, shuffles on mount). Svelte components with no interactivity (Timeline, ProjectCard, SkillBadge) are rendered without a `client:*` directive, so they ship no JS. Header and Footer are Astro components.
+Only interactive components are islands: TerminalWidget (`client:visible`), NavBrand (`client:load`), MoroccoEasterEgg (`client:idle`), MusicPlayer (`client:idle`; server-renders the first track, shuffles on mount) and CommandPalette (`client:idle` + `transition:persist` in BaseLayout; ⌘K / Ctrl+K / `/`, or the header's "Jump to" chip).
+
+The terminal and the command palette share one command layer: pure helpers (sections, fuzzy match, autosuggest) in `src/lib/commands.ts` and page side effects in `src/lib/siteActions.ts`. Islands talk to each other through window CustomEvents (`music:control`, `terminal:focus`, `morocco:reveal`), not imports. When adding a section or an action, wire it into both surfaces.
+
+The music player morphs into its track's card on `/songs` (view transition names `now-playing` / `now-playing-title`, set on the incoming page in an `astro:before-swap` listener in MusicPlayer). Keep the `song-<videoId>` ids and `.song-frame` / `.song-title` classes on `/songs` cards. Svelte components with no interactivity (Timeline, ProjectCard, SkillBadge) are rendered without a `client:*` directive, so they ship no JS. Header and Footer are Astro components.
 
 Guidelines that keep the page free of pop-in (verify with `npm run observe`):
 

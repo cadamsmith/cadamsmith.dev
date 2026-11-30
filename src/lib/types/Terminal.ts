@@ -330,12 +330,12 @@ export class Terminal {
 			return this.projects
 				.map((p) => `${p.emoji} ${escapeHtml(slug(p.name))}`)
 				.join('\n')
-				.concat('\n\n`cat <project>` for details');
+				.concat('\n\n`cat &lt;project&gt;` for details');
 		}
 		if (target) return `ls: ${escapeHtml(arg)}: No such directory`;
 		return (
 			[...SECTIONS.map((s) => `${s.id}/`), 'songs/'].join('  ') +
-			'\n\n`goto <place>` to go there'
+			'\n\n`goto &lt;place&gt;` to go there'
 		);
 	}
 
