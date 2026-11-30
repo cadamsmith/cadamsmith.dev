@@ -26,18 +26,19 @@ Both tools need `npm run build && npm run preview` running first (default URL
 `http://localhost:4321/`). Don't measure `npm run dev`: Vite injects CSS via JS there,
 so it shows a flash of unstyled content production doesn't have.
 
-- `npm run observe -- [--scenario load|scroll|songs] [--mobile] [--net slow4g] [--cpu 4]`
+- `npm run observe -- [--scenario load|scroll|refresh|songs] [--mobile] [--net slow4g] [--cpu 4]`
   captures every painted frame (CDP screencast) plus a Chrome trace and layout-shift
   sources into `.observe/<timestamp>/<scenario>/` (`frames/`, `video.mp4`,
   `manifest.json`, `metrics.json`). Use `--url https://cadamsmith.dev/` to compare
-  against production. Throttle to see font swaps and late hydration.
+  against production. Throttle to see font swaps and late hydration. `refresh` reloads
+  scrolled to the bottom, where the music player paints before it hydrates.
 - `npm run lighthouse -- [--url …] [--desktop] [--runs n]` prints category medians
   and lab metrics. The `Lighthouse` workflow runs it on every PR (mobile, `/` and
   `/songs`) and posts the scores as a sticky comment; performance is informational in
   CI because shared runners are noisy.
 
 Current baseline: 100 in all four categories on `/` (mobile and desktop). `/songs` is 100
-except mobile performance at 99 (LCP is the first of 19 build-time posters; a YouTube
+except mobile performance at 99 (LCP is the first of 20 build-time posters; a YouTube
 embed loads only when a card is clicked). Keep it at 90+.
 
 ### Resume generator (`tools/resume/`)
