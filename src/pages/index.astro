@@ -227,6 +227,46 @@ const whoami = [
 		</div>
 
 		<MusicPlayer tracks={songs} client:idle />
+		<!-- Shuffle and pick the opening track before first paint, so a refresh that
+		     lands on the player never shows the server's track swap to another one.
+		     The island reads the pick from window.__musicStart when it hydrates. -->
+		<script is:inline define:vars={{ songs }}>
+			const order = songs.map((_, i) => i);
+			for (let i = order.length - 1; i > 0; i--) {
+				const j = Math.floor(Math.random() * (i + 1));
+				[order[i], order[j]] = [order[j], order[i]];
+			}
+			const index = Math.floor(Math.random() * order.length);
+			window.__musicStart = { order: order.map((i) => songs[i].videoId), index };
+
+			const track = songs[order[index]];
+			const root =
+				document.currentScript?.previousElementSibling?.querySelector(
+					'[data-music-player]'
+				);
+			if (track && root) {
+				const set = (selector, apply) => {
+					const el = root.querySelector(selector);
+					if (el) apply(el);
+				};
+				const channel = String(index + 1).padStart(2, '0');
+				root.dataset.title = track.title;
+				root.dataset.artist = track.artist;
+				set('.poster', (el) => el.setAttribute('src', track.poster));
+				set('.screen-button', (el) =>
+					el.setAttribute('aria-label', `Play ${track.title}`)
+				);
+				set('.channel', (el) => {
+					el.textContent = `CH ${channel}`;
+					el.setAttribute('aria-label', `Track ${index + 1} of ${songs.length}`);
+				});
+				set('.title', (el) => (el.textContent = track.title));
+				set('.artist', (el) => (el.textContent = track.artist));
+				set('.all-songs', (el) =>
+					el.setAttribute('href', `/songs#song-${track.videoId}`)
+				);
+			}
+		</script>
 	</section>
 
 	<MoroccoEasterEgg client:idle />

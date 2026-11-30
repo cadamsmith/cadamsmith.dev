@@ -42,5 +42,7 @@ declare global {
 	interface Window {
 		YT?: YTNamespace;
 		onYouTubeIframeAPIReady?: () => void;
+		/** Opening track order (video ids) and channel, picked before first paint in index.astro. */
+		__musicStart?: { order: string[]; index: number };
 	}
 }

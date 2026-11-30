@@ -20,11 +20,24 @@
 
 	const { tracks: input }: { tracks: Track[] } = $props();
 
-	// The server renders the first track so the set is in the HTML (no pop-in);
-	// the shuffle happens on mount, long before anyone scrolls this far.
-	// svelte-ignore state_referenced_locally
-	let tracks = $state<Track[]>([...input]);
-	let index = $state(0);
+	// The server renders the first track so the set is in the HTML. An inline script
+	// after the island (index.astro) shuffles, rewrites that markup to its pick before
+	// first paint and leaves the pick in window.__musicStart, so hydration starts from
+	// what's already on screen instead of swapping tracks in view.
+	function startingTracks(): { tracks: Track[]; index: number } {
+		const start = typeof window === 'undefined' ? undefined : window.__musicStart;
+		const byId = new Map(input.map((track) => [track.videoId, track]));
+		const shuffled = start?.order
+			.map((id) => byId.get(id))
+			.filter((t) => t !== undefined);
+		if (!start || shuffled?.length !== input.length)
+			return { tracks: [...input], index: 0 };
+		return { tracks: shuffled, index: start.index };
+	}
+	const start = startingTracks();
+
+	let tracks = $state<Track[]>(start.tracks);
+	let index = $state(start.index);
 	let isPlaying = $state(false);
 	let isReady = $state(false);
 	// The YouTube API (~1.1MB of third-party JS) loads on the first play click,
@@ -69,8 +82,6 @@
 
 	onMount(() => {
 		if (tracks.length === 0) return;
-		tracks = [...tracks].sort(() => Math.random() - 0.5);
-		index = Math.floor(Math.random() * tracks.length);
 		isMounted = true;
 
 		// Commands from the terminal and the command palette.

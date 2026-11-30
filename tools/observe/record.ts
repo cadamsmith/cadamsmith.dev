@@ -7,7 +7,7 @@
  *
  * Usage:  npm run observe -- [options]
  *   --url <url>          page to load (default http://localhost:4321/ — run `npm run build && npm run preview`)
- *   --scenario <name>    load | scroll | songs | all (default all)
+ *   --scenario <name>    load | scroll | refresh | songs | all (default all)
  *   --out <dir>          output dir (default .observe/<timestamp>)
  *   --width/--height     viewport (default 1280x800)
  *   --mobile             390x844 viewport @2x with touch
@@ -168,6 +168,15 @@ const scenarios: Record<string, Scenario> = {
 		await page.waitForTimeout(hold / 2);
 		await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
 		await page.waitForTimeout(Math.max(1000, vh));
+	},
+	// Refresh while scrolled to the bottom: the browser restores the scroll position
+	// during load, so the footer and music player paint before islands hydrate.
+	refresh: async (page) => {
+		await page.goto(baseUrl.href, { waitUntil: 'load' });
+		await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+		await page.waitForTimeout(800);
+		await page.reload({ waitUntil: 'load' });
+		await page.waitForTimeout(hold);
 	},
 	// Home → /songs → back, to observe view transitions.
 	songs: async (page) => {
