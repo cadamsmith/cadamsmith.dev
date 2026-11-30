@@ -83,8 +83,7 @@
 		}
 
 		// Morph into this track's card on /songs: name the matching card in the
-		// incoming page before the view transition snapshots it. The card's iframe
-		// won't have painted yet, so lay this track's poster over it until it does.
+		// incoming page before the view transition snapshots it.
 		function onBeforeSwap(event: Event) {
 			const { to, newDocument } = event as Event & { to: URL; newDocument: Document };
 			if (to.pathname !== '/songs') return;
@@ -95,11 +94,6 @@
 			card
 				.querySelector<HTMLElement>('.song-title')
 				?.style.setProperty('view-transition-name', 'now-playing-title');
-			const poster = newDocument.createElement('img');
-			poster.className = 'song-poster';
-			poster.src = current.poster;
-			poster.alt = '';
-			frame.append(poster);
 		}
 
 		window.addEventListener(MUSIC_EVENT, onControl);

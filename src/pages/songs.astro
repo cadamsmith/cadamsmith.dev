@@ -1,22 +1,44 @@
 ---
 import { getCollection } from 'astro:content';
+import { getImage } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { extractVideoId } from '../lib/youtube';
+import Icon from '../components/Icon.astro';
+import { extractVideoId, thumbnailUrl } from '../lib/youtube';
 
 const songEntries = await getCollection('songs');
-const songs = songEntries
-	.map((entry) => ({
-		title: entry.data.title,
-		artist: entry.data.artist,
-		enabled: entry.data.enabled,
-		videoId: extractVideoId(entry.data.youtubeEmbedUrl),
-		// Privacy-enhanced embed host: no third-party cookies until playback.
-		embedUrl: entry.data.youtubeEmbedUrl.replace(
-			'https://www.youtube.com/embed/',
-			'https://www.youtube-nocookie.com/embed/'
-		)
-	}))
-	.sort((a, b) => a.title.localeCompare(b.title));
+const songs = (
+	await Promise.all(
+		songEntries.map(async (entry) => {
+			const videoId = extractVideoId(entry.data.youtubeEmbedUrl);
+			// Same build-time poster as the home page's player (480x270 crop drops the
+			// letterbox bars), so cards have artwork before YouTube is ever contacted.
+			const poster = videoId
+				? await getImage({
+						src: thumbnailUrl(videoId),
+						width: 480,
+						height: 270,
+						fit: 'cover',
+						format: 'webp'
+					})
+				: null;
+			return {
+				title: entry.data.title,
+				artist: entry.data.artist,
+				enabled: entry.data.enabled,
+				videoId,
+				poster: poster?.src,
+				// Privacy-enhanced embed host: no third-party cookies until playback.
+				embedUrl: entry.data.youtubeEmbedUrl.replace(
+					'https://www.youtube.com/embed/',
+					'https://www.youtube-nocookie.com/embed/'
+				)
+			};
+		})
+	)
+).sort((a, b) => a.title.localeCompare(b.title));
+
+const withParams = (url: string, params: string) =>
+	url + (url.includes('?') ? '&' : '?') + params;
 ---
 
 <BaseLayout title="Songs">
@@ -26,19 +48,33 @@ const songs = songEntries
 		<p class="intro">Every song in the collection ({songs.length} total).</p>
 
 		<div class="song-grid">
-			{songs.map((song) => (
+			{songs.map((song, i) => (
 				<div class="song-card" id={song.videoId ? `song-${song.videoId}` : undefined}>
 					<div class="song-frame">
-						<iframe
-							width="100%"
-							height="200"
-							src={`${song.embedUrl}&rel=0`}
-							title={`${song.title} — ${song.artist}`}
-							loading="lazy"
-							frameborder="0"
-							allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-							referrerpolicy="strict-origin-when-cross-origin"
-						/>
+						<!-- A poster until clicked; the embed loads (and autoplays) on demand. -->
+						<button
+							class="song-play"
+							type="button"
+							data-embed={withParams(song.embedUrl, 'rel=0&autoplay=1')}
+							data-title={`${song.title} — ${song.artist}`}
+							aria-label={`Play ${song.title} by ${song.artist}`}
+						>
+							{song.poster && (
+								<img
+									class="song-poster"
+									src={song.poster}
+									alt=""
+									width="480"
+									height="270"
+									loading={i < 6 ? 'eager' : 'lazy'}
+									fetchpriority={i === 0 ? 'high' : undefined}
+									decoding="async"
+								/>
+							)}
+							<span class="play-badge" aria-hidden="true">
+								<Icon name="mdi:play" />
+							</span>
+						</button>
 					</div>
 
 					<div class="song-meta">
@@ -56,14 +92,35 @@ const songs = songEntries
 </BaseLayout>
 
 <script>
-	// Fade out the poster the player's morph left on the arriving card once the
-	// real embed has loaded (or after a moment, if the load already happened).
+	// Swap a card's poster for the YouTube embed on click. Only one plays at a time:
+	// starting another card puts the previous one back to its poster.
+	let playing: { frame: HTMLElement; button: HTMLButtonElement } | null = null;
+
+	function stopPlaying() {
+		if (!playing) return;
+		playing.frame.replaceChildren(playing.button);
+		playing = null;
+	}
+
+	function play(button: HTMLButtonElement) {
+		stopPlaying();
+		const frame = button.parentElement!;
+		const iframe = document.createElement('iframe');
+		iframe.src = button.dataset.embed!;
+		iframe.title = button.dataset.title ?? '';
+		iframe.allow =
+			'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';
+		iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+		iframe.allowFullscreen = true;
+		frame.replaceChildren(iframe);
+		iframe.focus();
+		playing = { frame, button };
+	}
+
 	document.addEventListener('astro:page-load', () => {
-		document.querySelectorAll<HTMLImageElement>('.song-poster').forEach((poster) => {
-			const iframe = poster.parentElement?.querySelector('iframe');
-			const reveal = () => poster.classList.add('loaded');
-			iframe?.addEventListener('load', () => setTimeout(reveal, 300), { once: true });
-			setTimeout(reveal, 3000);
+		playing = null;
+		document.querySelectorAll<HTMLButtonElement>('.song-play').forEach((button) => {
+			button.addEventListener('click', () => play(button));
 		});
 	});
 </script>
@@ -92,27 +149,76 @@ const songs = songEntries
 
 	.song-frame {
 		position: relative;
+		aspect-ratio: 16 / 9;
 		background-color: #000;
 	}
 
-	.song-card iframe {
-		display: block;
-		background-color: #000;
+	.song-play,
+	.song-frame :global(iframe) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		border: 0;
 	}
 
-	/* Laid over the card by the music player's morph until the iframe paints. */
-	.song-frame :global(.song-poster) {
+	.song-play {
+		display: grid;
+		place-items: center;
+		padding: 0;
+		background: none;
+		cursor: pointer;
+	}
+
+	.song-play:focus-visible {
+		outline: 2px solid var(--color-c);
+		outline-offset: -3px;
+	}
+
+	.song-poster {
 		position: absolute;
 		inset: 0;
 		width: 100%;
 		height: 100%;
 		object-fit: cover;
-		pointer-events: none;
-		transition: opacity 0.4s ease;
+		transition: filter 0.2s ease;
 	}
 
-	.song-frame :global(.song-poster.loaded) {
-		opacity: 0;
+	.song-play:hover .song-poster {
+		filter: brightness(1.08);
+	}
+
+	.play-badge {
+		position: relative;
+		display: grid;
+		place-items: center;
+		width: 3rem;
+		height: 3rem;
+		border-radius: 50%;
+		background-color: color-mix(in srgb, var(--color-c) 92%, transparent);
+		color: var(--color-on-accent);
+		font-size: 1.6rem;
+		line-height: 1;
+		box-shadow: 0 4px 18px color-mix(in srgb, black 45%, transparent);
+		opacity: 0.9;
+		transition:
+			transform 0.12s ease,
+			opacity 0.12s ease,
+			background-color 0.12s ease;
+	}
+
+	.song-play:hover .play-badge,
+	.song-play:focus-visible .play-badge {
+		opacity: 1;
+		transform: scale(1.06);
+		background-color: var(--color-h);
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.play-badge,
+		.song-poster {
+			transition: none;
+		}
 	}
 
 	.song-meta {

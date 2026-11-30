@@ -36,8 +36,9 @@ so it shows a flash of unstyled content production doesn't have.
   `/songs`) and posts the scores as a sticky comment; performance is informational in
   CI because shared runners are noisy.
 
-Current baseline: 100 in all four categories on `/` (mobile and desktop); `/songs` best
-practices is 96 because YouTube embeds set cookies. Keep it at 90+.
+Current baseline: 100 in all four categories on `/` (mobile and desktop). `/songs` is 100
+except mobile performance at 99 (LCP is the first of 19 build-time posters; a YouTube
+embed loads only when a card is clicked). Keep it at 90+.
 
 ### Resume generator (`tools/resume/`)
 
