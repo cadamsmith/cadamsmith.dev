@@ -12,6 +12,7 @@ import Timeline from '../lib/components/Timeline.svelte';
 import MusicPlayer from '../lib/components/MusicPlayer.svelte';
 import ProjectCard from '../lib/components/ProjectCard.svelte';
 import MoroccoEasterEgg from '../lib/components/MoroccoEasterEgg.svelte';
+import { escapeHtml, toCommandProject } from '../lib/commands';
 import { extractVideoId, thumbnailUrl } from '../lib/youtube';
 import type { Skill } from '../lib/types/Skill';
 import type { TimelineItem } from '../lib/types/TimelineItem';
@@ -99,8 +100,6 @@ const heroTags = heroTagEntries.sort((a, b) => a.data.order - b.data.order);
 
 // Opening output of the hero terminal, built here so it's in the server HTML
 // (no pop-in on hydrate). Only facts already shown elsewhere on the page.
-const escapeHtml = (text: string) =>
-	text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 const currentRole = workItems[0];
 const featuredProjects = projects.slice(0, 2).map((project) => project.name);
 const moreProjects = projects.length - featuredProjects.length;
@@ -119,7 +118,7 @@ const whoami = [
 ---
 
 <BaseLayout title="Adam Smith">
-	<section class="hero">
+	<section class="hero" id="about">
 		<h1>Adam Smith</h1>
 
 		<p class="hero-meta">
@@ -149,12 +148,16 @@ const whoami = [
 			</div>
 
 			<div class="terminal-wrapper">
-				<TerminalWidget whoami={whoami} client:visible />
+				<TerminalWidget
+					whoami={whoami}
+					projects={projects.map(toCommandProject)}
+					client:visible
+				/>
 			</div>
 		</div>
 	</section>
 
-	<section>
+	<section id="technologies">
 		<h2>Technologies</h2>
 
 		<dl class="skill-groups">
@@ -177,13 +180,13 @@ const whoami = [
 		</dl>
 	</section>
 
-	<section>
+	<section id="experience">
 		<h2>Experience</h2>
 
 		<Timeline timeline={timeline} />
 	</section>
 
-	<section>
+	<section id="projects">
 		<h2>Projects</h2>
 
 		<ul class="project-grid">
@@ -195,7 +198,7 @@ const whoami = [
 		</ul>
 	</section>
 
-	<section class="contact">
+	<section class="contact" id="contact">
 		<div class="contact-main">
 			<h2>Contact</h2>
 

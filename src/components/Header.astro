@@ -11,6 +11,19 @@ import NavBrand from '../lib/components/NavBrand.svelte';
 	<NavBrand client:load />
 
 	<div class="header-right">
+		<!-- Opens the command palette (CommandPalette island, delegated click). -->
+		<button
+			class="palette-trigger"
+			type="button"
+			data-palette-open
+			aria-label="Open command palette"
+			aria-keyshortcuts="Meta+K Control+K /"
+		>
+			<Icon class="iconify-icon" name="mdi:magnify" />
+			<span>Jump to</span>
+			<kbd>/</kbd>
+		</button>
+
 		<nav>
 			<ul class="nav-group">
 				<li>
@@ -80,6 +93,43 @@ import NavBrand from '../lib/components/NavBrand.svelte';
 		gap: 0.5rem;
 	}
 
+	.palette-trigger {
+		display: flex;
+		align-items: center;
+		gap: 0.45em;
+		margin-right: 0.4rem;
+		padding: 4px 6px 4px 10px;
+		border: 1px solid var(--color-border);
+		border-radius: 0.4em;
+		background: none;
+		color: var(--color-muted);
+		font: inherit;
+		font-size: 0.9em;
+		cursor: pointer;
+		transition:
+			border-color 0.12s ease,
+			color 0.12s ease;
+	}
+
+	.palette-trigger:hover {
+		border-color: var(--color-c);
+		color: var(--color-l);
+	}
+
+	.palette-trigger kbd {
+		display: inline-grid;
+		place-items: center;
+		min-width: 1.6em;
+		padding: 0 0.35em;
+		border: 1px solid var(--color-border);
+		border-bottom-width: 2px;
+		border-radius: 0.3em;
+		background-color: var(--color-j);
+		font-family: var(--font-mono);
+		font-size: 0.8em;
+		line-height: 1.5;
+	}
+
 	nav {
 		display: flex;
 		align-items: center;
@@ -135,6 +185,11 @@ import NavBrand from '../lib/components/NavBrand.svelte';
 		   pairs that flank the avatar. The gap between them holds the avatar and,
 		   because the pairs match, stays centered under it. */
 		.resume-link span {
+			display: none;
+		}
+
+		/* The mobile header is a symmetric 2 + 2 split around the avatar. */
+		.palette-trigger {
 			display: none;
 		}
 

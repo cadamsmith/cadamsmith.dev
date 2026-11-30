@@ -3,6 +3,9 @@ import { ClientRouter } from 'astro:transitions';
 import { Font } from 'astro:assets';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import CommandPalette from '../lib/components/CommandPalette.svelte';
+import { getCollection } from 'astro:content';
+import { toCommandProject } from '../lib/commands';
 import '../styles/global.scss';
 
 interface Props {
@@ -14,6 +17,11 @@ const {
 	title,
 	description = 'Adam Smith is a software engineer at UKG building BigQuery and Dataform data platforms, with a focus on developer tooling, CI/CD, and .NET.'
 } = Astro.props;
+
+const paletteProjects = (await getCollection('projects'))
+	.filter((entry) => !entry.data.excludeFromSite)
+	.sort((a, b) => a.data.order - b.data.order)
+	.map((entry) => toCommandProject(entry.data));
 ---
 
 <!doctype html>
@@ -50,8 +58,25 @@ const {
 		</main>
 
 		<Footer />
+
+		<!-- ⌘K / Ctrl+K / "/": persists across ClientRouter swaps, so it's one island per visit. -->
+		<CommandPalette projects={paletteProjects} client:idle transition:persist />
 	</body>
 </html>
+
+<script>
+	// The router lands on a `#hash` by assigning location.href, which honours the
+	// global `scroll-behavior: smooth`: the new page would open at the top and then
+	// glide down to the target mid view transition (e.g. the player's morph into its
+	// /songs card). Jump instantly during navigation; smooth scrolling resumes once
+	// the new page has loaded.
+	document.addEventListener('astro:before-swap', (event) => {
+		event.newDocument.documentElement.style.scrollBehavior = 'auto';
+	});
+	document.addEventListener('astro:page-load', () => {
+		document.documentElement.style.removeProperty('scroll-behavior');
+	});
+</script>
 
 <style>
 	main {
