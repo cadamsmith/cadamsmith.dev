@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import { extractVideoId } from '../lib/youtube';
 
 const songEntries = await getCollection('songs');
 const songs = songEntries
@@ -8,6 +9,7 @@ const songs = songEntries
 		title: entry.data.title,
 		artist: entry.data.artist,
 		enabled: entry.data.enabled,
+		videoId: extractVideoId(entry.data.youtubeEmbedUrl),
 		// Privacy-enhanced embed host: no third-party cookies until playback.
 		embedUrl: entry.data.youtubeEmbedUrl.replace(
 			'https://www.youtube.com/embed/',
@@ -25,17 +27,19 @@ const songs = songEntries
 
 		<div class="song-grid">
 			{songs.map((song) => (
-				<div class="song-card">
-					<iframe
-						width="100%"
-						height="200"
-						src={`${song.embedUrl}&rel=0`}
-						title={`${song.title} — ${song.artist}`}
-						loading="lazy"
-						frameborder="0"
-						allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-						referrerpolicy="strict-origin-when-cross-origin"
-					/>
+				<div class="song-card" id={song.videoId ? `song-${song.videoId}` : undefined}>
+					<div class="song-frame">
+						<iframe
+							width="100%"
+							height="200"
+							src={`${song.embedUrl}&rel=0`}
+							title={`${song.title} — ${song.artist}`}
+							loading="lazy"
+							frameborder="0"
+							allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+							referrerpolicy="strict-origin-when-cross-origin"
+						/>
+					</div>
 
 					<div class="song-meta">
 						<div class="song-text">
@@ -50,6 +54,19 @@ const songs = songEntries
 		</div>
 	</section>
 </BaseLayout>
+
+<script>
+	// Fade out the poster the player's morph left on the arriving card once the
+	// real embed has loaded (or after a moment, if the load already happened).
+	document.addEventListener('astro:page-load', () => {
+		document.querySelectorAll<HTMLImageElement>('.song-poster').forEach((poster) => {
+			const iframe = poster.parentElement?.querySelector('iframe');
+			const reveal = () => poster.classList.add('loaded');
+			iframe?.addEventListener('load', () => setTimeout(reveal, 300), { once: true });
+			setTimeout(reveal, 3000);
+		});
+	});
+</script>
 
 <style>
 	.intro {
@@ -69,11 +86,33 @@ const songs = songEntries
 		border-radius: 0.5em;
 		overflow: hidden;
 		background-color: var(--color-j);
+		/* Arriving from the home page's player lands on its card (/songs#song-…). */
+		scroll-margin-top: 1.5rem;
+	}
+
+	.song-frame {
+		position: relative;
+		background-color: #000;
 	}
 
 	.song-card iframe {
 		display: block;
 		background-color: #000;
+	}
+
+	/* Laid over the card by the music player's morph until the iframe paints. */
+	.song-frame :global(.song-poster) {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		pointer-events: none;
+		transition: opacity 0.4s ease;
+	}
+
+	.song-frame :global(.song-poster.loaded) {
+		opacity: 0;
 	}
 
 	.song-meta {

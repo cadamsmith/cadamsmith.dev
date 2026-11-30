@@ -7,6 +7,8 @@
 	import IconPlaylistMusic from '~icons/mdi/playlist-music';
 	import IconSkipNext from '~icons/mdi/skip-next';
 	import IconSkipPrevious from '~icons/mdi/skip-previous';
+	import IconArrowRight from '~icons/mdi/arrow-right';
+	import { MUSIC_EVENT, type MusicCommand } from '../siteActions';
 
 	interface Track {
 		title: string;
@@ -32,6 +34,8 @@
 	let showPlaylist = $state(false);
 	// Brief static burst when the visitor changes channel.
 	let isTuning = $state(false);
+	// Tells the terminal and command palette that commands will be heard.
+	let isMounted = $state(false);
 	let tuneTimer: ReturnType<typeof setTimeout> | undefined;
 
 	let host: HTMLDivElement;
@@ -67,6 +71,43 @@
 		if (tracks.length === 0) return;
 		tracks = [...tracks].sort(() => Math.random() - 0.5);
 		index = Math.floor(Math.random() * tracks.length);
+		isMounted = true;
+
+		// Commands from the terminal and the command palette.
+		function onControl(event: Event) {
+			const command = (event as CustomEvent<MusicCommand>).detail;
+			if (command === 'next') nextSong();
+			else if (command === 'previous') previousSong();
+			else if (command === 'toggle') togglePlay();
+			else if ((command === 'play') !== isPlaying) togglePlay();
+		}
+
+		// Morph into this track's card on /songs: name the matching card in the
+		// incoming page before the view transition snapshots it. The card's iframe
+		// won't have painted yet, so lay this track's poster over it until it does.
+		function onBeforeSwap(event: Event) {
+			const { to, newDocument } = event as Event & { to: URL; newDocument: Document };
+			if (to.pathname !== '/songs') return;
+			const card = newDocument.getElementById(`song-${current.videoId}`);
+			const frame = card?.querySelector<HTMLElement>('.song-frame');
+			if (!card || !frame) return;
+			frame.style.viewTransitionName = 'now-playing';
+			card
+				.querySelector<HTMLElement>('.song-title')
+				?.style.setProperty('view-transition-name', 'now-playing-title');
+			const poster = newDocument.createElement('img');
+			poster.className = 'song-poster';
+			poster.src = current.poster;
+			poster.alt = '';
+			frame.append(poster);
+		}
+
+		window.addEventListener(MUSIC_EVENT, onControl);
+		document.addEventListener('astro:before-swap', onBeforeSwap);
+		return () => {
+			window.removeEventListener(MUSIC_EVENT, onControl);
+			document.removeEventListener('astro:before-swap', onBeforeSwap);
+		};
 	});
 
 	onDestroy(() => {
@@ -191,8 +232,17 @@
 </script>
 
 {#if current}
-	<div class="player" class:playing={isPlaying} bind:this={root}>
-		<div class="set">
+	<div
+		class="player"
+		class:playing={isPlaying}
+		bind:this={root}
+		data-music-player
+		data-ready={isMounted || undefined}
+		data-playing={isPlaying}
+		data-title={current.title}
+		data-artist={current.artist}
+	>
+		<div class="set" style:view-transition-name="now-playing">
 			<div class="screen" class:started={isLoading}>
 				<img
 					class="poster"
@@ -284,9 +334,14 @@
 				<IconMusicNote class="caption-icon" />
 			{/if}
 			<span class="caption-text">
-				<span class="title">{current.title}</span>
+				<span class="title" style:view-transition-name="now-playing-title">
+					{current.title}
+				</span>
 				<span class="artist">{current.artist}</span>
 			</span>
+			<a class="all-songs" href="/songs#song-{current.videoId}" data-songs-link>
+				All songs <IconArrowRight />
+			</a>
 		</p>
 	</div>
 {/if}
@@ -592,6 +647,31 @@
 	.artist {
 		font-size: 0.88em;
 		color: var(--color-muted);
+	}
+
+	.all-songs {
+		flex-shrink: 0;
+		align-self: flex-start;
+		margin-left: auto;
+		display: inline-flex;
+		align-items: center;
+		gap: 0.25em;
+		font-size: 0.85em;
+		color: var(--color-muted);
+		text-decoration: none;
+		transition: color 0.12s ease;
+	}
+
+	.all-songs:hover {
+		color: var(--color-h);
+	}
+
+	.all-songs :global(svg) {
+		transition: transform 0.15s ease;
+	}
+
+	.all-songs:hover :global(svg) {
+		transform: translateX(2px);
 	}
 
 	.equalizer {

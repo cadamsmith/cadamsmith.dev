@@ -1,19 +1,38 @@
 <script lang="ts">
+	import { onMount, tick } from 'svelte';
 	import { Terminal } from '../types/Terminal';
+	import type { CommandProject } from '../commands';
+	import { TERMINAL_FOCUS_EVENT } from '../siteActions';
 
 	// Pre-rendered HTML for the opening `whoami` (built and escaped server-side).
 	// (A legacy `export let` keeps this component out of runes mode, which its
 	// `bind:innerText` on an each-block item relies on.)
 	export let whoami: string | undefined = undefined;
+	export let projects: CommandProject[] = [];
 
 	let activeInput: HTMLDivElement;
 
-	const terminal = new Terminal(whoami);
+	const terminal = new Terminal({ whoami, projects });
 
 	// Only move focus to a new prompt once the visitor has typed into the
 	// terminal. Focusing the first prompt on hydrate would steal focus on page
 	// load, jump the scroll, and open the keyboard on mobile.
 	let interacted = false;
+
+	// Fish-style ghost text: the rest of the line the autosuggester expects.
+	$: active = terminal.sessions[terminal.sessions.length - 1];
+	$: ghost =
+		terminal.suggestion && active ? terminal.suggestion.slice(active.command.length) : '';
+
+	onMount(() => {
+		// The command palette's "Open terminal" lands here.
+		const onFocusRequest = () => {
+			interacted = true;
+			focusActiveInput();
+		};
+		window.addEventListener(TERMINAL_FOCUS_EVENT, onFocusRequest);
+		return () => window.removeEventListener(TERMINAL_FOCUS_EVENT, onFocusRequest);
+	});
 
 	function callFocus(input: HTMLElement) {
 		if (interacted) input.focus();
@@ -22,13 +41,57 @@
 	function focusActiveInput() {
 		if (activeInput) {
 			activeInput.focus();
+			placeCaretAtEnd(activeInput);
 		}
+	}
+
+	function placeCaretAtEnd(el: HTMLElement) {
+		const range = document.createRange();
+		range.selectNodeContents(el);
+		range.collapse(false);
+		const selection = window.getSelection();
+		selection?.removeAllRanges();
+		selection?.addRange(range);
+	}
+
+	function caretAtEnd(el: HTMLElement): boolean {
+		const selection = window.getSelection();
+		if (!selection || selection.rangeCount === 0 || !selection.isCollapsed) return false;
+		const range = selection.getRangeAt(0).cloneRange();
+		range.selectNodeContents(el);
+		range.setStart(selection.focusNode!, selection.focusOffset);
+		return range.toString().length === 0;
+	}
+
+	async function setCommand(text: string) {
+		terminal.sessions[terminal.sessions.length - 1].command = text;
+		terminal.sessions = terminal.sessions;
+		// Writing through bind:innerText resets the caret to the start.
+		await tick();
+		if (activeInput) placeCaretAtEnd(activeInput);
 	}
 
 	function handlePromptKeydown(e: KeyboardEvent) {
 		interacted = true;
+
+		const accept =
+			ghost && (e.key === 'Tab' || (e.key === 'ArrowRight' && caretAtEnd(activeInput)));
+		if (accept) {
+			e.preventDefault();
+			void setCommand(active.command + ghost);
+			return;
+		}
+		// Keep focus in the terminal even when there's nothing to complete.
+		if (e.key === 'Tab' && !e.shiftKey) e.preventDefault();
+
+		const before = active?.command;
 		terminal.handlePromptKeydown(e);
 		terminal.sessions = terminal.sessions;
+
+		// History recall rewrote the line; put the caret back at its end.
+		if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && active?.command !== before) {
+			void tick().then(() => activeInput && placeCaretAtEnd(activeInput));
+		}
 	}
 
 	function handleTerminalKeydown(e: KeyboardEvent) {
@@ -52,17 +115,21 @@
 				<div class="prompt">{prompt}</div>
 
 				{#if i === terminal.sessions.length - 1 && terminal.isUserTyping}
-					<div
-						class="command"
-						contenteditable
-						bind:innerText={command}
-						onkeydown={handlePromptKeydown}
-						role="textbox"
-						aria-label="Terminal command"
-						tabindex="0"
-						use:callFocus
-						bind:this={activeInput}
-					></div>
+					<div class="command-line">
+						<div
+							class="command"
+							contenteditable
+							bind:innerText={command}
+							onkeydown={handlePromptKeydown}
+							role="textbox"
+							aria-label="Terminal command"
+							aria-autocomplete="inline"
+							tabindex="0"
+							use:callFocus
+							bind:this={activeInput}
+						></div>
+						<span class="ghost" aria-hidden="true">{ghost}</span>
+					</div>
 				{:else}
 					<div class="command">{command}</div>
 				{/if}
@@ -129,6 +196,23 @@
 		border: 0px solid transparent !important;
 	}
 
+	/* The editable sits inline so the ghost suggestion can follow the caret. */
+	.command-line {
+		min-width: 0;
+		word-break: break-all;
+	}
+
+	.command-line .command {
+		display: inline;
+		/* Keeps the empty prompt clickable and the caret visible. */
+		padding-right: 1px;
+	}
+
+	.ghost {
+		color: color-mix(in srgb, var(--color-muted) 55%, transparent);
+		pointer-events: none;
+	}
+
 	.session .output {
 		grid-column: 1 / span 2;
 		white-space: pre-line;
@@ -142,5 +226,23 @@
 		display: inline-block;
 		min-width: 7ch;
 		color: var(--color-l);
+	}
+
+	.session .output :global(.k.wide) {
+		min-width: 15ch;
+	}
+
+	.session .output :global(.hl) {
+		color: var(--color-l);
+		font-weight: 600;
+	}
+
+	.session .output :global(a) {
+		color: var(--color-c);
+		text-decoration-color: color-mix(in srgb, var(--color-c) 45%, transparent);
+	}
+
+	.session .output :global(a:hover) {
+		color: var(--color-h);
 	}
 </style>
