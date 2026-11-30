@@ -47,6 +47,10 @@ template changed without regenerating, or if the PDF doesn't match the lock.
 CI runs it as the required `ci_resume` check. The template sets
 `date: none` so the same inputs always produce the same PDF bytes.
 
+The template also asserts the resume is exactly one page. If content spills
+onto a second page, `generate` fails without writing the lock, so the
+overflow can't be committed past the check either.
+
 ## Where the data comes from
 
 | Resume section        | Source                                            |

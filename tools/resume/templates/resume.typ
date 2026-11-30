@@ -19,6 +19,16 @@
 )
 #set par(leading: 0.58em, spacing: 0.56em)
 
+// The resume must fit on one page: fail the build instead of writing a PDF
+// that spills over. `generate` only writes resume.lock after Typst succeeds,
+// so an overflowing resume can't pass the ci_resume check either.
+#context assert(
+  counter(page).final().first() == 1,
+  message: "resume is "
+    + str(counter(page).final().first())
+    + " pages; it must fit on one. Trim content and regenerate.",
+)
+
 // --- Reusable pieces --------------------------------------------------------
 
 #let section(title) = {

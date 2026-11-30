@@ -49,7 +49,8 @@ Requires `gleam` (+Erlang)
 and `typst` installed locally — it is intentionally **not** part of `npm run build`.
 `generate` also writes `tools/resume/resume.lock`, a hash of the resume inputs and the
 PDF; the required `ci_resume` check (`npm run resume:check`) fails when content, the
-template or the PDF has changed without regenerating, so commit the PDF and lock together. Timeline entries carry an optional `bullets` field consumed only by this
+template or the PDF has changed without regenerating, so commit the PDF and lock together. The template fails
+the build if the resume runs past one page. Timeline entries carry an optional `bullets` field consumed only by this
 tool. See `tools/resume/README.md`.
 
 ## GitHub issues
