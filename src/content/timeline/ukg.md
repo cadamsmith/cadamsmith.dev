@@ -5,13 +5,13 @@ group: 'Work'
 dateRanges:
   - startDate: '2025-06-09'
     endDate: PRESENT
-summary: "Core contributor to UKG's Workforce Intelligence Hub, a BigQuery/Dataform platform that aggregates and anonymizes workforce metrics across 10,000+ enterprise tenants into industry benchmarks."
+summary: "Engineer on the data pipeline team for UKG's Workforce Intelligence Hub. We build the BigQuery/Dataform pipelines that turn workforce data from 10,000+ enterprise tenants into the anonymized industry benchmarks the rest of the product draws on."
 bullets:
-  - 'Drove the platform from early stage to production, shipping benchmarks across headcount, retention, hiring velocity, terminations, and scheduling — each with jurisdiction-level breakdowns and incremental processing.'
-  - 'Built a multi-source integration layer unifying People Fabric and Workforce Ready tenant data with Salesforce metadata, NAICS classification, and company-size banding.'
-  - "Upheld the platform's privacy and data-governance controls — K-anonymity, dominance suppression, anomaly detection, and watermark validation — on every published benchmark."
-  - 'Built developer tooling and Python data-pipeline scripts, including AI-assisted benchmark generators that cut new-benchmark development from days to hours, and set up GitHub Actions CI/CD for Dataform execution and multi-environment deployments.'
-  - "Earlier on the team, contributed to Reporting Hub, UKG's multi-tenant reporting platform — delivering the Dashboard Favorites feature, an Ignite v7.12 design-system migration, and accessibility and automation improvements."
+  - 'Led the pipeline bootstrap: wrote the onboarding tutorials, shipped the first end-to-end benchmark, and became the #1 contributor in both core repos. Led a 7-engineer feature team on the People Fabric integration.'
+  - 'Designed the shared systems the team builds every benchmark on (SQL generators, a config-driven data-quality framework, a tenant registry, and the CI and pipeline-execution workflows), so new benchmarks are mostly configuration instead of copied code. Wrote most of the Claude Code skill the team uses to generate them.'
+  - 'Drove data correctness for the pipeline: impact-tested changes against millions of production rows before merge, led root-cause analyses, and worked with Product to shape how core workforce metrics are defined.'
+  - 'Designed per-tenant eligibility dates and took them from an open question to production in every benchmark. Made incremental runs rebuild peer groups, so k-anonymity thresholds are always checked against current data.'
+  - 'Delivered 10 benchmarks, including the first compensation benchmark, and was a core reviewer of teammate PRs, with a focus on data correctness and security.'
 order: 4
 url: 'https://www.ukg.com/'
 location: 'Atlanta, GA'

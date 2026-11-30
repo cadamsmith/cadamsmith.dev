@@ -36,8 +36,6 @@ const skills: Skill[] = skillEntries
 	.sort((a, b) => a.order - b.order);
 const skillGroups = orderSkillGroups(skills.map((skill) => skill.group));
 
-// The resume shows every bullet; the site shows only the first few per role.
-const TIMELINE_HIGHLIGHT_COUNT = 2;
 const timelineEntries = await getCollection('timeline');
 const timeline: TimelineItem[] = timelineEntries
 	.map((entry) => ({
@@ -50,7 +48,7 @@ const timeline: TimelineItem[] = timelineEntries
 		location: entry.data.location,
 		coordinates: entry.data.coordinates,
 		summary: entry.data.summary,
-		highlights: entry.data.bullets?.slice(0, TIMELINE_HIGHLIGHT_COUNT) ?? []
+		highlights: entry.data.bullets ?? []
 	}))
 	.sort((a, b) => b.order - a.order);
 const latestWorkLocation = timeline.find((item) => item.group === 'Work')?.location ?? '';

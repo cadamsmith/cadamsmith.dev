@@ -6,10 +6,10 @@
 # (parsing that TS file from the generator isn't worth it). Edit freely.
 
 name: 'Adam Smith'
-headline: 'Software Engineer · Data Platforms & Full-Stack Web'
+headline: 'Software Engineer · Data Platforms, Developer Tooling & .NET'
 location: 'Atlanta, GA'
 email: 'cadamsmith.dev@gmail.com'
-summary: 'Full-stack engineer who gravitates toward the work others avoid — internal tooling, automating the tedious parts of the SDLC, and chasing down the production bugs nobody can reproduce. A fast learner who cares deeply about code quality, thorough reviews, and helping new developers get up to speed.'
+summary: 'Data platform engineer and top contributor to the data pipeline behind UKG''s workforce benchmarks. I turn a team''s repeated work into shared systems (code generators, test frameworks, CI workflows and AI tooling) and validate results against production data before they ship. Led a 7-engineer feature team and earlier led the migration of 79 web apps at Auburn.'
 links:
   - label: 'LinkedIn'
     url: 'linkedin.com/in/cadamsmithdev'

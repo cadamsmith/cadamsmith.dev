@@ -56,7 +56,12 @@ pub fn read_projects(content_dir: String) -> Result(List(Project), String) {
       Project(
         name: get_str(n, "name"),
         emoji: get_str(n, "emoji"),
-        description: get_str(n, "description"),
+        // `resumeDescription` is a resume-only one-liner; fall back to the
+        // site's `description` when it is absent.
+        description: case get_str(n, "resumeDescription") {
+          "" -> get_str(n, "description")
+          short -> short
+        },
         // `resumeTechnologies` is a resume-only override; fall back to the
         // site's `technologies` when it is absent.
         technologies: case get_str_list(n, "resumeTechnologies") {

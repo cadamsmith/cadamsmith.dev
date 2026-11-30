@@ -46,6 +46,20 @@ jobs:
       - run: npm ci
       - run: npm test
 
+  # Fails when public/resume.pdf wasn't regenerated after a resume input changed.
+  # CI can't render the PDF itself (the template's font is macOS-only), so it
+  # compares the content and template against the stamp in tools/resume/resume.lock.
+  ci_resume:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: erlef/setup-beam@v1
+        with:
+          otp-version: '29'
+          gleam-version: '1.17.0'
+      - run: npm run resume:check
+
   ci_build:
     if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
     runs-on: ubuntu-latest

@@ -13,6 +13,7 @@ npm run lint       # Run Prettier + ESLint checks
 npm run format     # Auto-format with Prettier
 npm run check      # Astro type checking
 npm run resume     # Regenerate the resume PDF from content (local tool; needs Gleam + Typst)
+npm run resume:check # Fail if the resume PDF is stale (runs in CI as ci_resume)
 npm run observe    # Record page loads at up to 60fps to spot flicker / pop-in / layout shift
 npm run lighthouse # Lighthouse category scores (median of 3), fails below 90
 ```
@@ -45,8 +46,10 @@ practices is 96 because YouTube embeds set cookies. Keep it at 90+.
 and renders a resume via a **Typst** template. Output is written directly to
 the served asset `public/resume.pdf` (review the diff before committing).
 Requires `gleam` (+Erlang)
-and `typst` installed locally — it is intentionally **not** part of `npm run build`
-or CI. Timeline entries carry an optional `bullets` field consumed only by this
+and `typst` installed locally — it is intentionally **not** part of `npm run build`.
+`generate` also writes `tools/resume/resume.lock`, a hash of the resume inputs and the
+PDF; the required `ci_resume` check (`npm run resume:check`) fails when content, the
+template or the PDF has changed without regenerating, so commit the PDF and lock together. Timeline entries carry an optional `bullets` field consumed only by this
 tool. See `tools/resume/README.md`.
 
 ## GitHub issues
@@ -79,7 +82,7 @@ Site content lives in `src/content/` as markdown files with YAML frontmatter, ma
 - `blurbs/` — hero and contact copy; `heroTags/` — the info tags under the hero heading
 
 Several fields (`resumeName`, `excludeFromResume`, `excludeFromSite`, `resumeTitle`,
-`resumeTechnologies`, `includeInResume`, `bullets`) exist for the resume generator; see
+`resumeTechnologies`, `resumeDescription`, `includeInResume`, `bullets`) exist for the resume generator; see
 the comments in `src/content.config.ts`. After content changes, consider `npm run resume`.
 
 Site-wide config (social links, email, resume URL) is in `src/config/siteResources.ts`.

@@ -3,14 +3,19 @@
 //// Reads the site's content collections + profile.yaml, shapes them into a
 //// flat JSON model, and renders `public/resume.pdf` via a Typst template.
 ////
-////     gleam run -- generate
+////     gleam run -- generate   # render the PDF and write resume.lock
+////     gleam run -- check      # fail if the PDF is out of date (used in CI)
 ////
-//// Run from the `tools/resume` directory. Requires the `typst` binary on PATH.
+//// Run from the `tools/resume` directory. `generate` requires the `typst`
+//// binary on PATH; `check` doesn't, so CI can run it without fonts.
 
 import argv
+import gleam/bit_array
+import gleam/crypto
 import gleam/io
 import gleam/list
 import gleam/result
+import gleam/string
 import resume/content
 import resume/model
 import shellout
@@ -29,21 +34,26 @@ const template_path = "templates/resume.typ"
 
 const output_path = "../../public/resume.pdf"
 
+// Committed stamp tying the PDF to the inputs it was rendered from.
+const lock_path = "resume.lock"
+
 pub fn main() {
   case argv.load().arguments {
-    ["generate"] -> run()
+    ["generate"] -> report(generate(), "✓ wrote " <> output_path)
+    ["check"] -> report(check(), "✓ " <> output_path <> " is up to date")
     _ -> {
-      io.println("usage: gleam run -- generate")
+      io.println("usage: gleam run -- generate | check")
       io.println(
-        "  reads the site content collections and renders " <> output_path,
+        "  generate: render " <> output_path <> " from the content collections",
       )
+      io.println("  check:    fail if " <> output_path <> " is out of date")
     }
   }
 }
 
-fn run() -> Nil {
-  case generate() {
-    Ok(_) -> io.println("✓ wrote " <> output_path)
+fn report(outcome: Result(Nil, String), success: String) -> Nil {
+  case outcome {
+    Ok(_) -> io.println(success)
     Error(msg) -> {
       io.println_error("✗ " <> msg)
       halt(1)
@@ -52,6 +62,58 @@ fn run() -> Nil {
 }
 
 fn generate() -> Result(Nil, String) {
+  use data <- result.try(build_data())
+  use _ <- result.try(ensure_dir(build_dir))
+  use _ <- result.try(write_file(data_path, data))
+  use _ <- result.try(compile_pdf())
+  use stamp <- result.try(current_stamp(data))
+  write_file(lock_path, stamp)
+}
+
+// Rebuild the data model and compare it, the template and the committed PDF
+// against resume.lock. Font-independent, so it runs on any OS.
+fn check() -> Result(Nil, String) {
+  use data <- result.try(build_data())
+  use expected <- result.try(current_stamp(data))
+  case simplifile.read(lock_path) {
+    Ok(actual) if actual == expected -> Ok(Nil)
+    _ ->
+      Error(
+        "resume.pdf is out of date with its content (or resume.lock is missing).\n"
+        <> "  Run `npm run resume` locally and commit public/resume.pdf and "
+        <> "tools/resume/resume.lock.",
+      )
+  }
+}
+
+// `inputs` hashes the rendered data plus the template; `pdf` hashes the
+// committed PDF, so the two can't be committed out of step.
+fn current_stamp(data: String) -> Result(String, String) {
+  use template <- result.try(read_bits(template_path))
+  use pdf <- result.try(read_bits(output_path))
+  let inputs = bit_array.concat([bit_array.from_string(data), template])
+  Ok(
+    "# Written by `npm run resume`; verified in CI by `npm run resume:check`.\n"
+    <> "inputs "
+    <> sha256(inputs)
+    <> "\npdf "
+    <> sha256(pdf)
+    <> "\n",
+  )
+}
+
+fn sha256(bits: BitArray) -> String {
+  crypto.hash(crypto.Sha256, bits)
+  |> bit_array.base16_encode
+  |> string.lowercase
+}
+
+fn read_bits(path: String) -> Result(BitArray, String) {
+  simplifile.read_bits(path)
+  |> result.replace_error("could not read file: " <> path)
+}
+
+fn build_data() -> Result(String, String) {
   use profile <- result.try(content.read_profile(profile_path))
   use timeline <- result.try(content.read_timeline(content_dir))
   use skills <- result.try(content.read_skills(content_dir))
@@ -59,12 +121,7 @@ fn generate() -> Result(Nil, String) {
 
   let #(work, education) = list.partition(timeline, fn(e) { e.group == "Work" })
 
-  let data = model.to_json_string(profile, work, education, skills, projects)
-
-  use _ <- result.try(ensure_dir(build_dir))
-  use _ <- result.try(write_file(data_path, data))
-  use _ <- result.try(compile_pdf())
-  Ok(Nil)
+  Ok(model.to_json_string(profile, work, education, skills, projects))
 }
 
 fn compile_pdf() -> Result(Nil, String) {

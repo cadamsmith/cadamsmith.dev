@@ -12,6 +12,7 @@
 		"test": "vitest run",
 		"lint": "prettier --check . && eslint .",
 		"resume": "cd tools/resume && gleam run -- generate",
+		"resume:check": "cd tools/resume && gleam run -- check",
 		"prepare": "husky",
 		"observe": "node tools/observe/record.ts",
 		"lighthouse": "node tools/observe/lighthouse.ts"

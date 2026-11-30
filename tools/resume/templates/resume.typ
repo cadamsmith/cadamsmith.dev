@@ -9,7 +9,7 @@
 #let muted = rgb("#666666")
 #let rule = rgb("#1a1a1a")
 
-#set document(title: profile.name + " — Resume", author: profile.name)
+#set document(title: profile.name + " — Resume", author: profile.name, date: none)
 #set page(paper: "us-letter", margin: (x: 1.7cm, y: 1.2cm))
 #set text(
   font: ("Seravek", "Helvetica Neue", "Arial", "Liberation Sans"),
@@ -92,7 +92,7 @@
   grid(
     columns: (1fr, auto),
     align: (left, right),
-    link("https://" + p.url)[#text(weight: "bold")[#p.name]],
+    link(p.url)[#text(weight: "bold")[#p.name]],
     text(fill: muted, size: 9pt)[#p.technologies.join(", ")],
   )
   v(1pt)
