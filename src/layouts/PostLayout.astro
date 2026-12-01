@@ -14,7 +14,12 @@ const { title, description, date, updated } = Astro.props;
 const replyHref = `mailto:${siteResources.emailAddress}?subject=${encodeURIComponent(`Re: ${title}`)}`;
 ---
 
-<BaseLayout title={`${title} – Adam Smith`} description={description}>
+<BaseLayout
+	title={`${title} – Adam Smith`}
+	shareTitle={title}
+	description={description}
+	article={{ published: date, modified: updated }}
+>
 	<article class="post">
 		<header class="post-header">
 			<a class="back" href="/writing">
