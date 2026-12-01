@@ -21,3 +21,31 @@ Some text with `inline code`, a [link](https://cadamsmith.dev), and a list:
 ```ts
 export const answer: number = 42;
 ```
+
+## Code blocks
+
+A filename caption, with lines 2 and 4 highlighted from the meta string:
+
+```ts title="src/lib/example.ts" {2,4}
+export function greet(name: string): string {
+	const trimmed = name.trim();
+	// Fall back when the name is empty.
+	return trimmed ? `Hello, ${trimmed}` : 'Hello';
+}
+```
+
+A highlight from a comment, and a diff:
+
+```ts title="astro.config.ts"
+export default defineConfig({
+	site: 'https://cadamsmith.dev', // [!code highlight]
+	integrations: [svelte()], // [!code --]
+	integrations: [svelte(), sitemap()] // [!code ++]
+});
+```
+
+A long line, which scrolls inside the block instead of widening the page:
+
+```razor title="Views/Shared/_Layout.cshtml"
+<script-bundle name="~/bundles/a-bundle-with-a-deliberately-long-name-to-show-horizontal-scrolling" />
+```

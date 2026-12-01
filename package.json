@@ -28,6 +28,8 @@
 		"@iconify-json/simple-icons": "^1.2.104",
 		"@iconify-json/skill-icons": "^1.2.4",
 		"@iconify/utils": "^3.1.7",
+		"@shikijs/transformers": "^4.6.0",
+		"@types/hast": "^3.0.5",
 		"@types/node": "^26.6.11",
 		"astro": "^7.4.13",
 		"eslint": "^10.15.0",

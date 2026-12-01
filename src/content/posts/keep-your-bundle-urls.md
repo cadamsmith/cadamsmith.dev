@@ -31,24 +31,23 @@ That package has two problems today.
 
 Classic ASP.NET:
 
-```csharp
-// BundleConfig.cs
-bundles.AddScriptBundle("~/bundles/jquery", "~/Scripts/jquery-3.7.1.js");
+```csharp title="App_Start/BundleConfig.cs"
+bundles.AddScriptBundle(
+    "~/bundles/jquery", "~/Scripts/jquery-3.7.1.js");
 ```
 
-```razor
+```razor title="Views/Shared/_Layout.cshtml"
 @Html.ScriptBundle("~/bundles/jquery")
 ```
 
 ASP.NET Core:
 
-```csharp
-// Program.cs
-app.UseBundling(b =>
-    b.AddScriptBundle("~/bundles/jquery", "~/Scripts/jquery-3.7.1.js"));
+```csharp title="Program.cs"
+app.UseBundling(b => b.AddScriptBundle(
+    "~/bundles/jquery", "~/Scripts/jquery-3.7.1.js"));
 ```
 
-```razor
+```razor title="Views/Shared/_Layout.cshtml"
 <script-bundle name="~/bundles/jquery" />
 ```
 
