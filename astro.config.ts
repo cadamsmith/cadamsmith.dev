@@ -9,7 +9,12 @@ export default defineConfig({
 	// Absolute base for the sitemap, canonical URLs and Open Graph tags. PR previews
 	// build with it too, so their sitemap lists production URLs.
 	site: 'https://cadamsmith.dev',
-	integrations: [svelte(), sitemap({ filter: (page) => !page.includes('/404') })],
+	// `writing()` adds /writing only in dev or with BLOG=true; see src/writing/integration.ts.
+	integrations: [
+		svelte(),
+		sitemap({ filter: (page) => !page.includes('/404') }),
+		writing()
+	],
 	output: 'static',
 	// Ship CSS inside the HTML instead of as render-blocking <link> requests: it's
 	// small, and saves a round trip before first paint.
