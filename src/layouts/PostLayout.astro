@@ -50,7 +50,8 @@ const replyHref = `mailto:${siteResources.emailAddress}?subject=${encodeURICompo
 		/* `main > *` adds side padding; keep it inside the width. */
 		box-sizing: border-box;
 		width: 100%;
-		max-width: 42rem;
+		/* About 80 characters per line of body text: the top of the comfortable range. */
+		max-width: 43.5rem;
 		/* Left-aligned with the header and the home page's sections; the space to the
 		   right is where a long post's table of contents goes (#242). */
 		padding-top: 2.5rem;
