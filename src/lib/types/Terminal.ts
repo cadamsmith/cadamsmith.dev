@@ -5,6 +5,7 @@ import type { Game } from './terminal/Game';
 import { TerminalOutput, TerminalSession } from './terminal/TerminalSession';
 import { TwentyFortyEight } from './terminal/TwentyFortyEight';
 import {
+	type CommandPost,
 	SECTIONS,
 	escapeHtml,
 	slug,
@@ -47,6 +48,8 @@ export interface TerminalOptions {
 	 */
 	whoami?: string;
 	projects?: CommandProject[];
+	/** Published posts, newest first; empty while /writing isn't built (#246). */
+	posts?: CommandPost[];
 	actions?: TerminalActions;
 }
 
@@ -114,6 +117,7 @@ export class Terminal {
 	private activeGame: Game | null = null;
 	private readonly whoami?: string;
 	private readonly projects: CommandProject[];
+	private readonly posts: CommandPost[];
 	private readonly actions: TerminalActions;
 
 	get currentHistory(): Option<string> {
@@ -125,6 +129,7 @@ export class Terminal {
 	constructor(options: TerminalOptions = {}) {
 		this.whoami = options.whoami;
 		this.projects = options.projects ?? [];
+		this.posts = options.posts ?? [];
 		this.actions = options.actions ?? browserActions;
 		this.init();
 	}
@@ -155,7 +160,10 @@ export class Terminal {
 			case 'cd':
 				return PLACES;
 			case 'cat':
-				return this.projects.map((p) => slug(p.name));
+				return [
+					...this.projects.map((p) => slug(p.name)),
+					...this.posts.map((p) => p.slug)
+				];
 			case 'open':
 				return [
 					...Object.keys(LINKS),
@@ -163,7 +171,7 @@ export class Terminal {
 					...this.projects.map((p) => slug(p.name))
 				];
 			case 'ls':
-				return ['projects'];
+				return this.posts.length ? ['projects', 'posts'] : ['projects'];
 			case 'sudo':
 				return ['hire-me'];
 			default:
@@ -282,10 +290,12 @@ export class Terminal {
             Enter \`help\` to see all terminal commands`;
 			case 'help':
 				return (
-					HELP.map(
-						([usage, summary]) =>
-							`<span class="k wide">${escapeHtml(usage)}</span>${summary}`
-					).join('\n') + '\n\nTab completes · ⌘K opens the command palette'
+					this.help()
+						.map(
+							([usage, summary]) =>
+								`<span class="k wide">${escapeHtml(usage)}</span>${summary}`
+						)
+						.join('\n') + '\n\nTab completes · ⌘K opens the command palette'
 				);
 			case 'ls':
 				return this.ls(arg);
@@ -319,6 +329,23 @@ export class Terminal {
 		}
 	}
 
+	/** `help`'s lines; posts are mentioned only when there are some (#246). */
+	private help(): [string, string][] {
+		if (!this.posts.length) return HELP;
+		return HELP.map(([usage, summary]): [string, string] => {
+			if (usage === 'ls [projects]')
+				return ['ls [projects|posts]', 'list sections, projects or posts'];
+			if (usage === 'cat <project>')
+				return ['cat <project|post>', 'project or post details'];
+			return [usage, summary];
+		});
+	}
+
+	private findPost(arg: string): CommandPost | undefined {
+		const wanted = slug(arg).replace(/\/$/, '');
+		return this.posts.find((p) => p.slug === wanted);
+	}
+
 	private findProject(arg: string): CommandProject | undefined {
 		const wanted = slug(arg);
 		return this.projects.find((p) => slug(p.name) === wanted);
@@ -331,6 +358,13 @@ export class Terminal {
 				.map((p) => `${p.emoji} ${escapeHtml(slug(p.name))}`)
 				.join('\n')
 				.concat('\n\n`cat &lt;project&gt;` for details');
+		}
+		if (target === 'posts' && this.posts.length) {
+			return this.posts
+				.slice(0, 10)
+				.map((p) => `${p.date}  ${escapeHtml(p.slug)}`)
+				.join('\n')
+				.concat('\n\n`cat &lt;post&gt;` for details');
 		}
 		if (target) return `ls: ${escapeHtml(arg)}: No such directory`;
 		return (
@@ -358,7 +392,12 @@ export class Terminal {
 	private cat(arg: string): string {
 		if (!arg) return 'usage: cat &lt;project&gt; (try `ls projects`)';
 		const project = this.findProject(arg);
-		if (!project) return `cat: ${escapeHtml(arg)}: No such project`;
+		if (!project) {
+			const post = this.findPost(arg);
+			if (post) return this.catPost(post);
+			const what = this.posts.length ? 'project or post' : 'project';
+			return `cat: ${escapeHtml(arg)}: No such ${what}`;
+		}
 
 		const lines = [
 			`${project.emoji} <span class="hl">${escapeHtml(project.name)}</span>${project.status ? `  [${escapeHtml(project.status)}]` : ''}`,
@@ -367,6 +406,16 @@ export class Terminal {
 		];
 		if (project.url) lines.push(`→ ${link(project.url, displayUrl(project.url))}`);
 		return lines.join('\n');
+	}
+
+	private catPost(post: CommandPost): string {
+		const href = `/writing/${post.slug}/`;
+		return [
+			`<span class="hl">${escapeHtml(post.title)}</span>`,
+			post.date,
+			escapeHtml(post.description),
+			`→ ${link(href, `cadamsmith.dev${href}`)}`
+		].join('\n');
 	}
 
 	private open(arg: string): string {

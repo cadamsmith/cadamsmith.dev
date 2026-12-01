@@ -21,13 +21,16 @@
 	import IconExternal from '~icons/mdi/arrow-top-right';
 	import IconReturn from '~icons/mdi/keyboard-return';
 	import IconCheck from '~icons/mdi/check';
-	import { fuzzyMatch, type CommandProject } from '../commands';
+	import IconWriting from '~icons/mdi/text-box-outline';
+	import { fuzzyMatch, type CommandPost, type CommandProject } from '../commands';
 	import * as site from '../siteActions';
 	import { siteResources } from '../../config/siteResources';
 
-	const { projects }: { projects: CommandProject[] } = $props();
+	// `posts` is empty while /writing isn't built, which leaves out every writing item.
+	const { projects, posts = [] }: { projects: CommandProject[]; posts?: CommandPost[] } =
+		$props();
 
-	type Group = 'Navigate' | 'Actions' | 'Projects' | 'Links';
+	type Group = 'Navigate' | 'Actions' | 'Projects' | 'Posts' | 'Links';
 
 	interface Item {
 		id: string;
@@ -50,7 +53,7 @@
 		indices: number[];
 	}
 
-	const GROUP_ORDER: Group[] = ['Navigate', 'Actions', 'Projects', 'Links'];
+	const GROUP_ORDER: Group[] = ['Navigate', 'Actions', 'Projects', 'Posts', 'Links'];
 	const SECTION_ICONS: Record<string, Component> = {
 		about: IconAccount,
 		technologies: IconCode,
@@ -133,6 +136,17 @@
 				run: () => site.goToSection(section.id)
 			});
 		}
+		if (posts.length && !location.pathname.startsWith('/writing')) {
+			list.push({
+				id: 'writing',
+				group: 'Navigate',
+				label: 'Writing',
+				keywords: 'blog posts articles',
+				icon: IconWriting,
+				run: () => site.goToPage('/writing/')
+			});
+		}
+
 		if (location.pathname !== '/songs') {
 			list.push({
 				id: 'songs',
@@ -216,6 +230,18 @@
 				icon: project.emoji,
 				external: true,
 				run: () => site.openExternal(url)
+			});
+		}
+
+		for (const post of posts) {
+			list.push({
+				id: `post-${post.slug}`,
+				group: 'Posts',
+				label: post.title,
+				subtitle: post.description,
+				keywords: post.slug,
+				icon: IconWriting,
+				run: () => site.goToPage(`/writing/${post.slug}/`)
 			});
 		}
 

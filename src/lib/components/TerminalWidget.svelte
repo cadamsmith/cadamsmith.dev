@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount, tick } from 'svelte';
 	import { Terminal } from '../types/Terminal';
-	import type { CommandProject } from '../commands';
+	import type { CommandPost, CommandProject } from '../commands';
 	import { TERMINAL_FOCUS_EVENT } from '../siteActions';
 
 	// Pre-rendered HTML for the opening `whoami` (built and escaped server-side).
@@ -9,10 +9,11 @@
 	// `bind:innerText` on an each-block item relies on.)
 	export let whoami: string | undefined = undefined;
 	export let projects: CommandProject[] = [];
+	export let posts: CommandPost[] = [];
 
 	let activeInput: HTMLDivElement;
 
-	const terminal = new Terminal({ whoami, projects });
+	const terminal = new Terminal({ whoami, projects, posts });
 
 	// Only move focus to a new prompt once the visitor has typed into the
 	// terminal. Focusing the first prompt on hydrate would steal focus on page
