@@ -7,11 +7,11 @@ const years = groupByYear(await getPublishedPosts());
 ---
 
 <BaseLayout
-	title="Writing"
+	title="Writing – Adam Smith"
 	description="Short posts by Adam Smith on software engineering, .NET and data tooling."
 >
 	<section class="writing">
-		<h2>Writing</h2>
+		<h1>Writing</h1>
 
 		{years.length === 0 && <p class="empty">Nothing here yet.</p>}
 
@@ -41,7 +41,19 @@ const years = groupByYear(await getPublishedPosts());
 		box-sizing: border-box;
 		width: 100%;
 		max-width: 42rem;
-		margin: 0 auto;
+		/* Left-aligned with the header and the home page's sections. */
+		padding-top: 2.5rem;
+	}
+
+	h1 {
+		font-size: 2.25em;
+		margin: 0 0 2rem;
+	}
+
+	@media (max-width: 700px) {
+		.writing {
+			padding-top: 1rem;
+		}
 	}
 
 	.empty {
@@ -70,12 +82,19 @@ const years = groupByYear(await getPublishedPosts());
 		margin-top: 1.5rem;
 	}
 
+	/* The coral already marks the title as a link; underline it only on hover. */
 	li a {
 		font-size: 1.1em;
+		text-decoration: none;
+
+		&:hover {
+			text-decoration: underline;
+		}
 	}
 
 	.tagline {
 		margin: 0.25rem 0;
+		color: var(--color-muted);
 	}
 
 	time {

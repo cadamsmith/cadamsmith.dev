@@ -14,21 +14,29 @@ const { title, description, date, updated } = Astro.props;
 const replyHref = `mailto:${siteResources.emailAddress}?subject=${encodeURIComponent(`Re: ${title}`)}`;
 ---
 
-<BaseLayout title={title} description={description}>
+<BaseLayout title={`${title} – Adam Smith`} description={description}>
 	<article class="post">
 		<header class="post-header">
 			<a class="back" href="/writing">
 				← Writing
 			</a>
 			<h1>{title}</h1>
-			<p class="post-meta">
-				<time datetime={isoDate(date)}>{formatPostDate(date)}</time>
-				{updated && (
-					<span>
-						· Updated <time datetime={isoDate(updated)}>{formatPostDate(updated)}</time>
-					</span>
-				)}
-			</p>
+			<!-- Readers mostly land here from elsewhere, and the header shows only the avatar. -->
+			<div class="byline">
+				<img src="/images/profile.png" alt="" width="40" height="40" />
+				<div>
+					<p class="author">Adam Smith</p>
+					<p class="post-meta">
+						<time datetime={isoDate(date)}>{formatPostDate(date)}</time>
+						{updated && (
+							<span>
+								, updated{' '}
+								<time datetime={isoDate(updated)}>{formatPostDate(updated)}</time>
+							</span>
+						)}
+					</p>
+				</div>
+			</div>
 		</header>
 
 		<div class="prose">
@@ -47,7 +55,9 @@ const replyHref = `mailto:${siteResources.emailAddress}?subject=${encodeURICompo
 		box-sizing: border-box;
 		width: 100%;
 		max-width: 42rem;
-		margin: 0 auto;
+		/* Left-aligned with the header and the home page's sections; the space to the
+		   right is where a long post's table of contents goes (#242). */
+		padding-top: 2.5rem;
 	}
 
 	.back {
@@ -61,15 +71,38 @@ const replyHref = `mailto:${siteResources.emailAddress}?subject=${encodeURICompo
 	}
 
 	@media (max-width: 700px) {
+		.post {
+			padding-top: 1rem;
+		}
+
 		.post-header h1 {
 			font-size: 1.75em;
 		}
 	}
 
+	.byline {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		margin: 1.25rem 0 2.5rem;
+
+		& img {
+			border-radius: 50%;
+		}
+
+		& p {
+			margin: 0;
+			line-height: 1.35;
+		}
+	}
+
+	.author {
+		font-weight: 600;
+	}
+
 	.post-meta {
 		color: var(--color-muted);
 		font-size: 0.9em;
-		margin: 0 0 2rem;
 	}
 
 	.post-footer {
@@ -82,6 +115,11 @@ const replyHref = `mailto:${siteResources.emailAddress}?subject=${encodeURICompo
 	.prose {
 		font-size: 1.05em;
 		line-height: 1.7;
+
+		/* The global `p { line-height: 1.5 }` would otherwise beat the inherited value. */
+		& :global(:is(p, li)) {
+			line-height: inherit;
+		}
 
 		& :global(:is(h2, h3, h4)) {
 			margin: 2.5rem 0 0.75rem;
@@ -101,7 +139,7 @@ const replyHref = `mailto:${siteResources.emailAddress}?subject=${encodeURICompo
 		}
 
 		& :global(li + li) {
-			margin-top: 0.4rem;
+			margin-top: 0.75rem;
 		}
 
 		& :global(li > :is(p, pre)) {
@@ -111,10 +149,9 @@ const replyHref = `mailto:${siteResources.emailAddress}?subject=${encodeURICompo
 		& :global(:not(pre) > code) {
 			font-family: var(--font-mono);
 			font-size: 0.88em;
-			padding: 0.1em 0.35em;
-			border: 1px solid var(--color-border);
-			border-radius: 0.3em;
-			background-color: var(--color-i);
+			padding: 0.1em 0.2em;
+			border-radius: 0.25em;
+			background-color: var(--color-j);
 			overflow-wrap: anywhere;
 		}
 
@@ -127,6 +164,11 @@ const replyHref = `mailto:${siteResources.emailAddress}?subject=${encodeURICompo
 			border: 1px solid var(--color-border);
 			border-radius: 0.5rem;
 			overflow-x: auto;
+		}
+
+		/* Browsers give <code> its own monospace font, which would beat the inherited one. */
+		& :global(pre code) {
+			font: inherit;
 		}
 
 		& :global(blockquote) {
