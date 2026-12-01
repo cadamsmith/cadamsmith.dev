@@ -20,6 +20,10 @@ export function writing(): AstroIntegration {
 					entrypoint: './src/writing/pages/index.astro'
 				});
 				injectRoute({
+					pattern: '/writing/rss.xml',
+					entrypoint: './src/writing/pages/rss.xml.ts'
+				});
+				injectRoute({
 					pattern: '/writing/[slug]',
 					entrypoint: './src/writing/pages/[slug].astro'
 				});
