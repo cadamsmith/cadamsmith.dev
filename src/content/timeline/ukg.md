@@ -9,7 +9,7 @@ summary: "Engineer on the data pipeline team for UKG's Workforce Intelligence Hu
 bullets:
   - 'Led the pipeline bootstrap: wrote the onboarding tutorials, shipped the first end-to-end benchmark, and became the #1 contributor in both core repos. Led a 7-engineer feature team on the People Fabric integration.'
   - 'Designed the shared systems the team builds every benchmark on (SQL generators, a config-driven data-quality framework, a tenant registry, and the CI and pipeline-execution workflows), so new benchmarks are mostly configuration instead of copied code. Wrote most of the Claude Code skill the team uses to generate them.'
-  - 'Drove data correctness for the pipeline: impact-tested changes against millions of production rows before merge, led root-cause analyses, and worked with Product to shape how core workforce metrics are defined.'
+  - 'Worked with data science and Product to find and fix data-quality issues, squaring metric rules with what Product intended: led root-cause analyses and impact-tested changes against production data before merge.'
   - 'Designed per-tenant eligibility dates and took them from an open question to production in every benchmark. Made incremental runs rebuild peer groups, so k-anonymity thresholds are always checked against current data.'
   - 'Delivered 10 benchmarks, including the first compensation benchmark, and was a core reviewer of teammate PRs, with a focus on data correctness and security.'
 order: 4
