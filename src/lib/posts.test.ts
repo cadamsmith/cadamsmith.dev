@@ -4,8 +4,11 @@ import {
 	formatPostDate,
 	groupByYear,
 	isoDate,
+	postsByTag,
+	postTags,
 	publishedPosts,
 	tableOfContents,
+	tagSlug,
 	wordCount
 } from './posts';
 
@@ -121,5 +124,39 @@ describe('adjacentPosts', () => {
 
 	it('returns nothing for an unknown id', () => {
 		expect(adjacentPosts(posts, 'missing')).toEqual({});
+	});
+});
+
+describe('tagSlug', () => {
+	it('lowercases and joins words with hyphens', () => {
+		expect(tagSlug('ASP.NET Core')).toBe('asp-net-core');
+		expect(tagSlug('  DotNet ')).toBe('dotnet');
+		expect(tagSlug('C#')).toBe('c');
+	});
+});
+
+describe('postTags', () => {
+	it('normalises and de-duplicates, keeping the written order', () => {
+		expect(postTags(['DotNet', 'migration', 'dotnet', ' '])).toEqual([
+			'dotnet',
+			'migration'
+		]);
+	});
+});
+
+describe('postsByTag', () => {
+	const p = (id: string, tags: string[]) => ({ id, data: { tags } });
+
+	it('groups posts by tag, most-used first, ties alphabetical', () => {
+		const groups = postsByTag([
+			p('new', ['dotnet', 'Migration']),
+			p('mid', ['dotnet', 'aspnet']),
+			p('old', ['migration'])
+		]);
+		expect(groups.map((g) => [g.tag, g.posts.map((x) => x.id)])).toEqual([
+			['dotnet', ['new', 'mid']],
+			['migration', ['new', 'old']],
+			['aspnet', ['mid']]
+		]);
 	});
 });

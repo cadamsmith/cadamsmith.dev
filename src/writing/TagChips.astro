@@ -1,0 +1,47 @@
+---
+import { postTags } from '../lib/posts';
+
+interface Props {
+	tags: string[];
+}
+
+const tags = postTags(Astro.props.tags);
+---
+
+{tags.length > 0 && (
+	<ul class="tags" aria-label="Tags">
+		{tags.map((tag) => (
+			<li>
+				<a href={`/writing/tags/${tag}/`}>{tag}</a>
+			</li>
+		))}
+	</ul>
+)}
+
+<style>
+	/* Quieter than a post link: muted until hovered, so the accent stays on content. */
+	.tags {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	a {
+		display: inline-block;
+		padding: 0.05rem 0.5rem;
+		border: 1px solid var(--color-border);
+		border-radius: 999px;
+		color: var(--color-muted);
+		font-size: 0.8rem;
+		font-weight: 400;
+		text-decoration: none;
+
+		&:hover {
+			border-color: var(--color-c);
+			color: var(--color-h);
+		}
+	}
+</style>
