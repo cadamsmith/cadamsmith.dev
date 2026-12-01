@@ -11,12 +11,22 @@ import '../styles/global.scss';
 interface Props {
 	title: string;
 	description?: string;
+	/** Share-preview image, as a path under `public/` or an absolute URL. 1200×630. */
+	image?: string;
+	/** Emit `<link rel="canonical">` and `og:url`. Off for the 404 page, which is served at any unknown path. */
+	canonical?: boolean;
 }
 
 const {
 	title,
-	description = 'Adam Smith is a software engineer at UKG building BigQuery and Dataform data platforms, with a focus on developer tooling, CI/CD, and .NET.'
+	description = 'Adam Smith is a software engineer at UKG building BigQuery and Dataform data platforms, with a focus on developer tooling, CI/CD, and .NET.',
+	image = '/images/og-cover.png',
+	canonical = true
 } = Astro.props;
+
+// Absolute URLs for canonical and share previews, built from `site` in astro.config.ts.
+const canonicalUrl = new URL(Astro.url.pathname, Astro.site).href;
+const imageUrl = new URL(image, Astro.site).href;
 
 const paletteProjects = (await getCollection('projects'))
 	.filter((entry) => !entry.data.excludeFromSite)
@@ -41,6 +51,23 @@ const paletteProjects = (await getCollection('projects'))
 		<ClientRouter />
 		<title>{title}</title>
 		<meta name="description" content={description} />
+		{canonical && <link rel="canonical" href={canonicalUrl} />}
+		<meta property="og:type" content="website" />
+		<meta property="og:site_name" content="Adam Smith" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		{canonical && <meta property="og:url" content={canonicalUrl} />}
+		<meta property="og:image" content={imageUrl} />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta
+			property="og:image:alt"
+			content="Adam Smith, software engineer, at cadamsmith.dev"
+		/>
+		<meta name="twitter:card" content="summary_large_image" />
+		<meta name="twitter:title" content={title} />
+		<meta name="twitter:description" content={description} />
+		<meta name="twitter:image" content={imageUrl} />
 		<!--
 		You actually looked at the source code for this page, huh?
 		Maybe you're a recruiter or something?
