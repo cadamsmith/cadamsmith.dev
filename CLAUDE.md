@@ -95,6 +95,7 @@ Pages load content via `getCollection()` in Astro frontmatter — no API routes 
 ### Project structure
 
 - `src/pages/` — Astro file-based routing (`index.astro`, `songs.astro`, `404.astro`)
+- `src/writing/` — the `/writing` section, behind a flag until launch (#247): the `writing()` integration in `astro.config.ts` injects `src/writing/pages/` only under `astro dev` or with `BLOG=true`, and `blogEnabled` (`src/writing/flag.ts`) gates every link into it. CI fails if a default build contains `/writing`. Posts live in `src/content/posts/`; `draft: true` posts render only in dev.
 - `src/layouts/` — BaseLayout.astro (HTML shell, head + fonts + meta description, Header/Footer, View Transitions)
 - `src/components/` — Astro components (Header.astro, Footer.astro, Icon.astro)
 - `src/lib/components/` — Svelte 5 components used as islands (`$props()`, `$state()` runes)

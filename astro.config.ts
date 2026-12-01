@@ -3,6 +3,7 @@ import svelte from '@astrojs/svelte';
 import sitemap from '@astrojs/sitemap';
 import Icons from 'unplugin-icons/vite';
 import { fontsourceLocal } from './src/lib/fonts/fontsourceLocal';
+import { writing } from './src/writing/integration';
 
 export default defineConfig({
 	// Absolute base for the sitemap, canonical URLs and Open Graph tags. PR previews

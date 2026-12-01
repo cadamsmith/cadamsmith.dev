@@ -98,4 +98,19 @@ const projects = defineCollection({
 	})
 });
 
-export const collections = { skills, timeline, songs, blurbs, heroTags, projects };
+// Posts for /writing (#240). Plain Markdown; switch to MDX only when a post needs a component.
+const posts = defineCollection({
+	loader: glob({ pattern: '**/*.md', base: './src/content/posts' }),
+	schema: z.object({
+		title: z.string(),
+		// One-line tagline: shown under the title on /writing and used as the meta description.
+		description: z.string(),
+		date: z.coerce.date(),
+		updated: z.coerce.date().optional(),
+		tags: z.array(z.string()).default([]),
+		// Drafts render only under `astro dev`, before and after launch.
+		draft: z.boolean().default(false)
+	})
+});
+
+export const collections = { skills, timeline, songs, blurbs, heroTags, projects, posts };
