@@ -15,13 +15,19 @@ interface Props {
 	image?: string;
 	/** Emit `<link rel="canonical">` and `og:url`. Off for the 404 page, which is served at any unknown path. */
 	canonical?: boolean;
+	/** Title for share previews when it should differ from `<title>` (e.g. without the site name). */
+	shareTitle?: string;
+	/** Marks the page as an article (`og:type=article`) with its dates, for posts. */
+	article?: { published: Date; modified?: Date };
 }
 
 const {
 	title,
 	description = 'Adam Smith is a software engineer at UKG building BigQuery and Dataform data platforms, with a focus on developer tooling, CI/CD, and .NET.',
 	image = '/images/og-cover.png',
-	canonical = true
+	canonical = true,
+	shareTitle = title,
+	article
 } = Astro.props;
 
 // Absolute URLs for canonical and share previews, built from `site` in astro.config.ts.
@@ -52,9 +58,20 @@ const paletteProjects = (await getCollection('projects'))
 		<title>{title}</title>
 		<meta name="description" content={description} />
 		{canonical && <link rel="canonical" href={canonicalUrl} />}
-		<meta property="og:type" content="website" />
+		<meta property="og:type" content={article ? 'article' : 'website'} />
 		<meta property="og:site_name" content="Adam Smith" />
-		<meta property="og:title" content={title} />
+		<meta property="og:title" content={shareTitle} />
+		{article && (
+			<meta property="article:published_time" content={article.published.toISOString()} />
+		)}
+		{article?.modified && (
+			<meta property="article:modified_time" content={article.modified.toISOString()} />
+		)}
+		{/* Open Graph wants a profile URL for the author; `author` carries the name. */}
+		{article && (
+			<meta property="article:author" content={new URL('/', Astro.site).href} />
+		)}
+		{article && <meta name="author" content="Adam Smith" />}
 		<meta property="og:description" content={description} />
 		{canonical && <meta property="og:url" content={canonicalUrl} />}
 		<meta property="og:image" content={imageUrl} />
@@ -65,7 +82,7 @@ const paletteProjects = (await getCollection('projects'))
 			content="Adam Smith, software engineer, at cadamsmith.dev"
 		/>
 		<meta name="twitter:card" content="summary_large_image" />
-		<meta name="twitter:title" content={title} />
+		<meta name="twitter:title" content={shareTitle} />
 		<meta name="twitter:description" content={description} />
 		<meta name="twitter:image" content={imageUrl} />
 		<!--
