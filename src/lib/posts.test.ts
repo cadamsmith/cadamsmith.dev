@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { formatPostDate, groupByYear, isoDate, publishedPosts } from './posts';
+import {
+	adjacentPosts,
+	formatPostDate,
+	groupByYear,
+	isoDate,
+	publishedPosts,
+	tableOfContents,
+	wordCount
+} from './posts';
 
 const post = (id: string, date: string, draft = false) => ({
 	id,
@@ -54,5 +62,64 @@ describe('formatPostDate', () => {
 describe('isoDate', () => {
 	it('gives YYYY-MM-DD', () => {
 		expect(isoDate(new Date('2026-12-01'))).toBe('2026-12-01');
+	});
+});
+
+describe('wordCount', () => {
+	it('counts prose words', () => {
+		expect(wordCount('One two three.\n\nFour five.')).toBe(5);
+	});
+
+	it('leaves out code blocks, inline code, link URLs and Markdown syntax', () => {
+		const md = [
+			'## A heading here',
+			'',
+			'Some `inline code` and a [link text](https://example.com/a/b).',
+			'',
+			'```ts',
+			'const notCounted = [1, 2, 3];',
+			'```',
+			'',
+			'- a list item'
+		].join('\n');
+		// A heading here (3) + Some and a link text (5) + a list item (3)
+		expect(wordCount(md)).toBe(11);
+	});
+
+	it('counts contractions and dotted names as one word', () => {
+		expect(wordCount("It doesn't run on ASP.NET today")).toBe(6);
+	});
+});
+
+describe('tableOfContents', () => {
+	const h = (depth: number, n: number) => ({ depth, slug: `s${n}`, text: `S${n}` });
+
+	it('is left out below four sections', () => {
+		expect(tableOfContents([h(2, 1), h(2, 2), h(3, 3), h(2, 4)])).toBeUndefined();
+	});
+
+	it('lists the h2s from four sections up', () => {
+		const toc = tableOfContents([h(2, 1), h(3, 2), h(2, 3), h(2, 4), h(2, 5)]);
+		expect(toc?.map((x) => x.slug)).toEqual(['s1', 's3', 's4', 's5']);
+	});
+});
+
+describe('adjacentPosts', () => {
+	const posts = [{ id: 'newest' }, { id: 'middle' }, { id: 'oldest' }];
+
+	it('finds the newer and older neighbours in a newest-first list', () => {
+		expect(adjacentPosts(posts, 'middle')).toEqual({
+			newer: { id: 'newest' },
+			older: { id: 'oldest' }
+		});
+	});
+
+	it('has no newer post at the top and no older one at the bottom', () => {
+		expect(adjacentPosts(posts, 'newest').newer).toBeUndefined();
+		expect(adjacentPosts(posts, 'oldest').older).toBeUndefined();
+	});
+
+	it('returns nothing for an unknown id', () => {
+		expect(adjacentPosts(posts, 'missing')).toEqual({});
 	});
 });

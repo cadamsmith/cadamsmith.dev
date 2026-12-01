@@ -10,6 +10,12 @@ describe('feedHtml', () => {
 		expect(feedHtml(html, site)).toBe('<figure class="code-block"><pre>x</pre></figure>');
 	});
 
+	it('drops the headings’ empty "#" links', () => {
+		const html =
+			'<h2 id="a">A<a class="heading-anchor" href="#a" aria-label="Link to this section: A"></a></h2>';
+		expect(feedHtml(html, site)).toBe('<h2 id="a">A</h2>');
+	});
+
 	it('makes root-relative links and images absolute', () => {
 		expect(feedHtml('<a href="/writing/x/">x</a><img src="/images/a.png">', site)).toBe(
 			'<a href="https://cadamsmith.dev/writing/x/">x</a><img src="https://cadamsmith.dev/images/a.png">'

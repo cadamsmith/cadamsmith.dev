@@ -2,14 +2,20 @@
 import { render } from 'astro:content';
 import PostLayout from '../../layouts/PostLayout.astro';
 import { getPublishedPosts } from '../../lib/getPublishedPosts';
+import { adjacentPosts, tableOfContents, wordCount } from '../../lib/posts';
 
 export async function getStaticPaths() {
 	const posts = await getPublishedPosts();
-	return posts.map((post) => ({ params: { slug: post.id }, props: { post } }));
+	return posts.map((post) => ({
+		params: { slug: post.id },
+		props: { post, ...adjacentPosts(posts, post.id) }
+	}));
 }
 
-const { post } = Astro.props;
-const { Content } = await render(post);
+const { post, newer, older } = Astro.props;
+const { Content, headings } = await render(post);
+const link = (p: typeof post | undefined) =>
+	p && { href: `/writing/${p.id}/`, title: p.data.title };
 ---
 
 <PostLayout
@@ -17,6 +23,10 @@ const { Content } = await render(post);
 	description={post.data.description}
 	date={post.data.date}
 	updated={post.data.updated}
+	words={wordCount(post.body ?? '')}
+	toc={tableOfContents(headings)}
+	newer={link(newer)}
+	older={link(older)}
 >
 	<Content />
 </PostLayout>
