@@ -1,0 +1,89 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+interface Props {
+	/** The page's h1. */
+	heading: string;
+	/** The document title, e.g. "Writing – Adam Smith". */
+	title: string;
+	description: string;
+	back?: { href: string; label: string };
+}
+
+const { heading, title, description, back } = Astro.props;
+---
+
+<BaseLayout title={title} description={description}>
+	<section class="writing">
+		{back && (
+			<a class="back" href={back.href}>
+				← {back.label}
+			</a>
+		)}
+		<div class="heading">
+			<h1>{heading}</h1>
+			<div class="actions">
+				<slot name="actions" />
+			</div>
+		</div>
+		<slot />
+	</section>
+</BaseLayout>
+
+<style>
+	/* The shell shared by /writing and its tag pages. */
+	.writing {
+		/* `main > *` adds side padding; keep it inside the width. */
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 43.5rem;
+		/* Left-aligned with the header and the home page's sections. */
+		padding-top: 2.5rem;
+	}
+
+	.back {
+		display: inline-block;
+		margin-bottom: 1.25rem;
+		font-size: 0.9em;
+		text-decoration: none;
+	}
+
+	.heading {
+		display: flex;
+		align-items: baseline;
+		justify-content: space-between;
+		gap: 1rem;
+		margin-bottom: 2rem;
+	}
+
+	h1 {
+		font-size: 2.25em;
+		margin: 0;
+	}
+
+	.actions {
+		display: flex;
+		gap: 1rem;
+	}
+
+	/* Utility links (RSS, Tags): quieter than content links. */
+	.actions :global(a) {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.3em;
+		color: var(--color-muted);
+		font-size: 0.9em;
+		font-weight: 500;
+		text-decoration: none;
+
+		&:hover {
+			color: var(--color-h);
+		}
+	}
+
+	@media (max-width: 700px) {
+		.writing {
+			padding-top: 1rem;
+		}
+	}
+</style>

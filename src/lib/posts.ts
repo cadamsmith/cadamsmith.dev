@@ -90,3 +90,35 @@ export function adjacentPosts<T extends { id: string }>(
 	if (index === -1) return {};
 	return { newer: posts[index - 1], older: posts[index + 1] };
 }
+
+/** A tag as a lowercase URL slug: "ASP.NET Core" → "asp-net-core". */
+export function tagSlug(tag: string): string {
+	return tag
+		.trim()
+		.toLowerCase()
+		.replace(/[^\p{L}\p{N}]+/gu, '-')
+		.replace(/^-+|-+$/g, '');
+}
+
+/** A post's tags as unique slugs, in the order written. */
+export function postTags(tags: string[]): string[] {
+	return [...new Set(tags.map(tagSlug).filter(Boolean))];
+}
+
+/**
+ * Every tag with its posts (kept in the order given, so newest first), most-used tag
+ * first and ties alphabetical.
+ */
+export function postsByTag<T extends { data: { tags: string[] } }>(
+	posts: T[]
+): { tag: string; posts: T[] }[] {
+	const byTag = new Map<string, T[]>();
+	for (const post of posts) {
+		for (const tag of postTags(post.data.tags)) {
+			byTag.set(tag, [...(byTag.get(tag) ?? []), post]);
+		}
+	}
+	return [...byTag]
+		.map(([tag, tagged]) => ({ tag, posts: tagged }))
+		.sort((a, b) => b.posts.length - a.posts.length || a.tag.localeCompare(b.tag));
+}

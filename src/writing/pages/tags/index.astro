@@ -1,0 +1,56 @@
+---
+import WritingPage from '../../WritingPage.astro';
+import { getPublishedPosts } from '../../../lib/getPublishedPosts';
+import { postsByTag } from '../../../lib/posts';
+
+const tags = postsByTag(await getPublishedPosts());
+---
+
+<WritingPage
+	heading="Tags"
+	title="Tags – Adam Smith"
+	description="Every tag on Adam Smith's posts, most-used first."
+	back={{ href: '/writing/', label: 'Writing' }}
+>
+	<ul class="tag-list">
+		{tags.map(({ tag, posts }) => (
+			<li>
+				<a href={`/writing/tags/${tag}/`}>{tag}</a>
+				<span class="count">
+					{posts.length} {posts.length === 1 ? 'post' : 'posts'}
+				</span>
+			</li>
+		))}
+	</ul>
+</WritingPage>
+
+<style>
+	.tag-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	li {
+		display: flex;
+		align-items: baseline;
+		gap: 0.75rem;
+	}
+
+	li + li {
+		margin-top: 0.6rem;
+	}
+
+	a {
+		text-decoration: none;
+
+		&:hover {
+			text-decoration: underline;
+		}
+	}
+
+	.count {
+		color: var(--color-muted);
+		font-size: 0.85em;
+	}
+</style>

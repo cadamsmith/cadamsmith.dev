@@ -1,0 +1,35 @@
+---
+import WritingPage from '../../WritingPage.astro';
+import PostList from '../../PostList.astro';
+import { getPublishedPosts } from '../../../lib/getPublishedPosts';
+import { postsByTag } from '../../../lib/posts';
+
+export async function getStaticPaths() {
+	return postsByTag(await getPublishedPosts()).map(({ tag, posts }) => ({
+		params: { tag },
+		props: { posts }
+	}));
+}
+
+const { tag } = Astro.params;
+const { posts } = Astro.props;
+---
+
+<WritingPage
+	heading={tag}
+	title={`${tag} – Adam Smith`}
+	description={`Posts by Adam Smith tagged ${tag}.`}
+	back={{ href: '/writing/tags/', label: 'Tags' }}
+>
+	<p class="count">
+		{posts.length} {posts.length === 1 ? 'post' : 'posts'}
+	</p>
+	<PostList posts={posts} />
+</WritingPage>
+
+<style>
+	.count {
+		margin: -1.25rem 0 2rem;
+		color: var(--color-muted);
+	}
+</style>

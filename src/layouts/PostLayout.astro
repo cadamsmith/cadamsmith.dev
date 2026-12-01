@@ -1,6 +1,7 @@
 ---
 import BaseLayout from './BaseLayout.astro';
 import { siteResources } from '../config/siteResources';
+import TagChips from '../writing/TagChips.astro';
 import { formatPostDate, isoDate, type PostHeading } from '../lib/posts';
 
 interface PostLink {
@@ -14,13 +15,14 @@ interface Props {
 	date: Date;
 	updated?: Date;
 	words: number;
+	tags: string[];
 	/** h2s for a long post's table of contents; left out for short posts. */
 	toc?: PostHeading[];
 	newer?: PostLink;
 	older?: PostLink;
 }
 
-const { title, description, date, updated, words, toc, newer, older } = Astro.props;
+const { title, description, date, updated, words, tags, toc, newer, older } = Astro.props;
 const replyHref = `mailto:${siteResources.emailAddress}?subject=${encodeURIComponent(`Re: ${title}`)}`;
 ---
 
@@ -49,6 +51,7 @@ const replyHref = `mailto:${siteResources.emailAddress}?subject=${encodeURICompo
 					<span class="words">{words.toLocaleString('en-US')} words</span>
 				</p>
 			</div>
+			<TagChips tags={tags} />
 		</header>
 
 		{toc && (
@@ -159,8 +162,12 @@ const replyHref = `mailto:${siteResources.emailAddress}?subject=${encodeURICompo
 	}
 
 	/* Name and date only: the header avatar right above is already the site's mark. */
+	.post-header :global(.tags) {
+		margin-bottom: 2.5rem;
+	}
+
 	.byline {
-		margin: 1.25rem 0 2.5rem;
+		margin: 1.25rem 0 0.75rem;
 
 		& p {
 			margin: 0;

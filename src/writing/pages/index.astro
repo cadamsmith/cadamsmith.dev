@@ -1,144 +1,34 @@
 ---
-import BaseLayout from '../../layouts/BaseLayout.astro';
 import Icon from '../../components/Icon.astro';
+import WritingPage from '../WritingPage.astro';
+import PostList from '../PostList.astro';
 import { getPublishedPosts } from '../../lib/getPublishedPosts';
-import { formatPostDate, groupByYear, isoDate } from '../../lib/posts';
 
-const years = groupByYear(await getPublishedPosts());
+const posts = await getPublishedPosts();
 ---
 
-<BaseLayout
+<WritingPage
+	heading="Writing"
 	title="Writing – Adam Smith"
 	description="Short posts by Adam Smith on software engineering, .NET and data tooling."
 >
-	<section class="writing">
-		<div class="heading">
-			<h1>Writing</h1>
-			<a class="feed" href="/writing/rss.xml" aria-label="RSS feed">
-				<Icon class="iconify-icon" name="mdi:rss" />
-				<span>RSS</span>
-			</a>
-		</div>
+	<Fragment slot="actions">
+		<a href="/writing/tags/">Tags</a>
+		<a href="/writing/rss.xml" aria-label="RSS feed">
+			<Icon class="iconify-icon" name="mdi:rss" />
+			<span>RSS</span>
+		</a>
+	</Fragment>
 
-		{years.length === 0 && <p class="empty">Nothing here yet.</p>}
-
-		{years.map(({ year, posts }) => (
-			<section class="year" aria-labelledby={`year-${year}`}>
-				<h3 id={`year-${year}`}>{year}</h3>
-				<ul>
-					{posts.map((post) => (
-						<li>
-							<a href={`/writing/${post.id}`}>{post.data.title}</a>
-							{post.data.draft && <span class="draft">draft</span>}
-							<p class="tagline">{post.data.description}</p>
-							<time datetime={isoDate(post.data.date)}>
-								{formatPostDate(post.data.date)}
-							</time>
-						</li>
-					))}
-				</ul>
-			</section>
-		))}
-	</section>
-</BaseLayout>
+	{posts.length === 0 ? (
+		<p class="empty">Nothing here yet.</p>
+	) : (
+		<PostList posts={posts} />
+	)}
+</WritingPage>
 
 <style>
-	.writing {
-		/* `main > *` adds side padding; keep it inside the width. */
-		box-sizing: border-box;
-		width: 100%;
-		max-width: 43.5rem;
-		/* Left-aligned with the header and the home page's sections. */
-		padding-top: 2.5rem;
-	}
-
-	.heading {
-		display: flex;
-		align-items: baseline;
-		justify-content: space-between;
-		gap: 1rem;
-		margin-bottom: 2rem;
-	}
-
-	h1 {
-		font-size: 2.25em;
-		margin: 0;
-	}
-
-	/* Quieter than a post link: it's a utility, not content. */
-	.feed {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.3em;
-		color: var(--color-muted);
-		font-size: 0.9em;
-		font-weight: 500;
-		text-decoration: none;
-
-		&:hover {
-			color: var(--color-h);
-		}
-	}
-
-	@media (max-width: 700px) {
-		.writing {
-			padding-top: 1rem;
-		}
-	}
-
 	.empty {
 		color: var(--color-muted);
-	}
-
-	.year + .year {
-		margin-top: 2.5rem;
-	}
-
-	h3 {
-		color: var(--color-muted);
-		font-family: var(--font-mono);
-		font-size: 0.95em;
-		font-weight: 400;
-		margin: 0 0 1rem;
-	}
-
-	ul {
-		list-style: none;
-		margin: 0;
-		padding: 0;
-	}
-
-	li + li {
-		margin-top: 1.5rem;
-	}
-
-	/* The coral already marks the title as a link; underline it only on hover. */
-	li a {
-		font-size: 1.1em;
-		text-decoration: none;
-
-		&:hover {
-			text-decoration: underline;
-		}
-	}
-
-	.tagline {
-		margin: 0.25rem 0;
-		color: var(--color-muted);
-	}
-
-	time {
-		color: var(--color-muted);
-		font-size: 0.85em;
-	}
-
-	.draft {
-		margin-left: 0.5rem;
-		padding: 0 0.4em;
-		border: 1px solid var(--color-border);
-		border-radius: 0.3em;
-		color: var(--color-muted);
-		font-family: var(--font-mono);
-		font-size: 0.75em;
 	}
 </style>
