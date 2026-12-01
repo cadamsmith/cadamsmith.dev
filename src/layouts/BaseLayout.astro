@@ -6,6 +6,7 @@ import Footer from '../components/Footer.astro';
 import CommandPalette from '../lib/components/CommandPalette.svelte';
 import { getCollection } from 'astro:content';
 import { toCommandProject } from '../lib/commands';
+import { blogEnabled } from '../writing/flag';
 import '../styles/global.scss';
 
 interface Props {
@@ -57,6 +58,14 @@ const paletteProjects = (await getCollection('projects'))
 		<ClientRouter />
 		<title>{title}</title>
 		<meta name="description" content={description} />
+		{blogEnabled && (
+			<link
+				rel="alternate"
+				type="application/rss+xml"
+				title="Adam Smith: Writing"
+				href="/writing/rss.xml"
+			/>
+		)}
 		{canonical && <link rel="canonical" href={canonicalUrl} />}
 		<meta property="og:type" content={article ? 'article' : 'website'} />
 		<meta property="og:site_name" content="Adam Smith" />
