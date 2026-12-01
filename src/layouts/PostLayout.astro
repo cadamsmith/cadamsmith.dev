@@ -42,8 +42,43 @@ const replyHref = `mailto:${siteResources.emailAddress}?subject=${encodeURICompo
 		<footer class="post-footer">
 			<a href={replyHref}>Reply by email</a>
 		</footer>
+
+		<!-- Announces "Copied" for the code blocks' copy buttons. -->
+		<p class="sr-only" aria-live="polite" data-copy-status></p>
 	</article>
 </BaseLayout>
+
+<script>
+	// One delegated listener for every code block's copy button (#241). Added once per
+	// visit; ClientRouter swaps keep the document, so it covers every post.
+	document.addEventListener('click', async (event) => {
+		const button = (event.target as Element | null)?.closest<HTMLButtonElement>(
+			'[data-copy]'
+		);
+		const code = button?.parentElement?.querySelector('pre code');
+		if (!button || !code) return;
+
+		// Lines marked as removed in a diff aren't part of the code to copy.
+		const lines = [...code.querySelectorAll('.line')]
+			.filter((line) => !line.classList.contains('remove'))
+			// Trailing spaces are left behind where a `// [!code …]` note was removed.
+			.map((line) => (line.textContent ?? '').trimEnd());
+		const status = document.querySelector('[data-copy-status]');
+
+		try {
+			await navigator.clipboard.writeText(lines.join('\n'));
+			button.textContent = 'Copied';
+			if (status) status.textContent = 'Code copied to clipboard';
+		} catch {
+			button.textContent = 'Copy failed';
+			if (status) status.textContent = "Couldn't copy the code";
+		}
+		setTimeout(() => {
+			button.textContent = 'Copy';
+			if (status) status.textContent = '';
+		}, 2000);
+	});
+</script>
 
 <style>
 	.post {
@@ -146,20 +181,130 @@ const replyHref = `mailto:${siteResources.emailAddress}?subject=${encodeURICompo
 			overflow-wrap: anywhere;
 		}
 
-		/* Long lines scroll inside the block instead of widening the page (#241 styles it further). */
-		& :global(pre) {
+		/* Code blocks (#241): Shiki output wrapped in a <figure> by src/writing/shikiTransformers.ts. */
+		& :global(.code-block) {
+			position: relative;
+			margin: 0 0 1.25rem;
+		}
+
+		& :global(.code-title) {
+			padding: 0.4rem 1.25rem;
+			border: 1px solid var(--color-border);
+			border-bottom: none;
+			border-radius: 0.5rem 0.5rem 0 0;
+			background-color: var(--color-j);
+			color: var(--color-muted);
 			font-family: var(--font-mono);
-			font-size: 0.88em;
-			line-height: 1.55;
-			padding: 1rem 1.25rem;
+			font-size: 0.8em;
+			line-height: 1.5;
+		}
+
+		/* Long lines scroll inside the block, never widening the page or wrapping. */
+		& :global(pre) {
+			margin: 0;
+			padding: 1rem 0;
 			border: 1px solid var(--color-border);
 			border-radius: 0.5rem;
+			font-family: var(--font-mono);
+			font-size: 0.88em;
+			line-height: 1.6;
+			tab-size: 4;
 			overflow-x: auto;
 		}
 
-		/* Browsers give <code> its own monospace font, which would beat the inherited one. */
+		& :global(.code-title ~ pre) {
+			border-radius: 0 0 0.5rem 0.5rem;
+		}
+
+		/* Browsers give <code> its own monospace font; lines stretch to the widest one so
+		   a highlight spans the whole scrollable width. */
 		& :global(pre code) {
+			display: block;
+			width: max-content;
+			min-width: 100%;
 			font: inherit;
+			/* Show `=>` and `!=` as typed, not as JetBrains Mono's ligatures. */
+			font-variant-ligatures: none;
+		}
+
+		& :global(pre .line) {
+			display: inline-block;
+			width: 100%;
+			padding: 0 1.25rem;
+			box-sizing: border-box;
+		}
+
+		& :global(pre .line.highlighted) {
+			background-color: color-mix(in srgb, var(--color-c) 9%, transparent);
+			box-shadow: inset 3px 0 0 var(--color-c);
+		}
+
+		& :global(pre .line.diff) {
+			position: relative;
+		}
+
+		& :global(pre .line.diff::before) {
+			position: absolute;
+			left: 0.45rem;
+		}
+
+		& :global(pre .line.diff.add) {
+			background-color: rgb(180 214 154 / 9%);
+		}
+
+		& :global(pre .line.diff.add::before) {
+			content: '+';
+			color: #b4d69a;
+		}
+
+		& :global(pre .line.diff.remove) {
+			background-color: rgb(255 154 128 / 9%);
+			opacity: 0.75;
+		}
+
+		& :global(pre .line.diff.remove::before) {
+			content: '−';
+			color: var(--color-h);
+		}
+
+		/* Shown on hover or keyboard focus; always on touch screens, which can't hover. */
+		& :global(.code-copy) {
+			position: absolute;
+			top: 0.4rem;
+			right: 0.5rem;
+			z-index: 1;
+			padding: 0.15rem 0.55rem;
+			border: 1px solid var(--color-border);
+			border-radius: 0.35rem;
+			background-color: var(--color-j);
+			color: var(--color-l);
+			font: inherit;
+			font-size: 0.75em;
+			cursor: pointer;
+			opacity: 0;
+			transition: opacity 0.12s ease;
+		}
+
+		& :global(.code-block:hover .code-copy),
+		& :global(.code-copy:focus-visible) {
+			opacity: 1;
+		}
+
+		& :global(.code-copy:hover) {
+			border-color: var(--color-c);
+			color: var(--color-h);
+		}
+
+		@media (hover: none) {
+			& :global(.code-copy) {
+				opacity: 1;
+			}
+		}
+
+		@media (prefers-reduced-motion: reduce) {
+			& :global(.code-copy) {
+				transition: none;
+			}
 		}
 
 		& :global(blockquote) {

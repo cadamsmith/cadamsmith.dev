@@ -4,6 +4,8 @@ import sitemap from '@astrojs/sitemap';
 import Icons from 'unplugin-icons/vite';
 import { fontsourceLocal } from './src/lib/fonts/fontsourceLocal';
 import { writing } from './src/writing/integration';
+import { siteCodeTheme } from './src/writing/shikiTheme';
+import { codeTransformers } from './src/writing/shikiTransformers';
 
 export default defineConfig({
 	// Absolute base for the sitemap, canonical URLs and Open Graph tags. PR previews
@@ -16,6 +18,9 @@ export default defineConfig({
 		writing()
 	],
 	output: 'static',
+	// Code blocks in posts: the site's palette, filename captions, line highlights,
+	// diff lines and a copy button (#241). See src/writing/.
+	markdown: { shikiConfig: { theme: siteCodeTheme, transformers: codeTransformers } },
 	// Ship CSS inside the HTML instead of as render-blocking <link> requests: it's
 	// small, and saves a round trip before first paint.
 	build: { inlineStylesheets: 'always' },
