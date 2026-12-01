@@ -6,6 +6,8 @@ import { fontsourceLocal } from './src/lib/fonts/fontsourceLocal';
 import { writing } from './src/writing/integration';
 import { siteCodeTheme } from './src/writing/shikiTheme';
 import { codeTransformers } from './src/writing/shikiTransformers';
+import { satteri } from '@astrojs/markdown-satteri';
+import { headingAnchors } from './src/writing/headingAnchors';
 
 export default defineConfig({
 	// Absolute base for the sitemap, canonical URLs and Open Graph tags. PR previews
@@ -20,7 +22,11 @@ export default defineConfig({
 	output: 'static',
 	// Code blocks in posts: the site's palette, filename captions, line highlights,
 	// diff lines and a copy button (#241). See src/writing/.
-	markdown: { shikiConfig: { theme: siteCodeTheme, transformers: codeTransformers } },
+	markdown: {
+		shikiConfig: { theme: siteCodeTheme, transformers: codeTransformers },
+		// Astro's default Markdown processor, plus "#" links on h2–h4 (#242).
+		processor: satteri({ hastPlugins: [headingAnchors] })
+	},
 	// Ship CSS inside the HTML instead of as render-blocking <link> requests: it's
 	// small, and saves a round trip before first paint.
 	build: { inlineStylesheets: 'always' },
