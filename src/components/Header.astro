@@ -2,6 +2,7 @@
 import { siteResources } from '../config/siteResources';
 import Icon from './Icon.astro';
 import NavBrand from '../lib/components/NavBrand.svelte';
+import { blogEnabled } from '../writing/flag';
 ---
 
 <link rel="preload" as="image" href="/images/profile.png" />
@@ -11,6 +12,12 @@ import NavBrand from '../lib/components/NavBrand.svelte';
 	<NavBrand client:load />
 
 	<div class="header-right">
+		{blogEnabled && (
+			<a class="writing-link" href="/writing">
+				Writing
+			</a>
+		)}
+
 		<!-- Opens the command palette (CommandPalette island, delegated click). -->
 		<button
 			class="palette-trigger"
@@ -188,8 +195,10 @@ import NavBrand from '../lib/components/NavBrand.svelte';
 			display: none;
 		}
 
-		/* The mobile header is a symmetric 2 + 2 split around the avatar. */
-		.palette-trigger {
+		/* The mobile header is a symmetric 2 + 2 split around the avatar. Mobile
+		   visitors reach /writing from the home page's Writing section (#246). */
+		.palette-trigger,
+		.writing-link {
 			display: none;
 		}
 

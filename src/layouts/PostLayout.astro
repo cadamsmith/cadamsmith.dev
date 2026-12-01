@@ -1,0 +1,183 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import { siteResources } from '../config/siteResources';
+import { formatPostDate, isoDate } from '../lib/posts';
+
+interface Props {
+	title: string;
+	description: string;
+	date: Date;
+	updated?: Date;
+}
+
+const { title, description, date, updated } = Astro.props;
+const replyHref = `mailto:${siteResources.emailAddress}?subject=${encodeURIComponent(`Re: ${title}`)}`;
+---
+
+<BaseLayout title={`${title} – Adam Smith`} description={description}>
+	<article class="post">
+		<header class="post-header">
+			<a class="back" href="/writing">
+				← Writing
+			</a>
+			<h1>{title}</h1>
+			<!-- Readers mostly land here from elsewhere, and the header shows only the avatar, so name the author. -->
+			<div class="byline">
+				<p class="author">Adam Smith</p>
+				<p class="post-meta">
+					<time datetime={isoDate(date)}>{formatPostDate(date)}</time>
+					{updated && (
+						<>
+							, updated <time datetime={isoDate(updated)}>{formatPostDate(updated)}</time>
+						</>
+					)}
+				</p>
+			</div>
+		</header>
+
+		<div class="prose">
+			<slot />
+		</div>
+
+		<footer class="post-footer">
+			<a href={replyHref}>Reply by email</a>
+		</footer>
+	</article>
+</BaseLayout>
+
+<style>
+	.post {
+		/* `main > *` adds side padding; keep it inside the width. */
+		box-sizing: border-box;
+		width: 100%;
+		/* About 80 characters per line of body text: the top of the comfortable range. */
+		max-width: 43.5rem;
+		/* Left-aligned with the header and the home page's sections; the space to the
+		   right is where a long post's table of contents goes (#242). */
+		padding-top: 2.5rem;
+	}
+
+	.back {
+		font-size: 0.9em;
+		text-decoration: none;
+	}
+
+	.post-header h1 {
+		font-size: 2.25em;
+		margin-top: 1.25rem;
+	}
+
+	@media (max-width: 700px) {
+		.post {
+			padding-top: 1rem;
+		}
+
+		.post-header h1 {
+			font-size: 1.75em;
+		}
+	}
+
+	/* Name and date only: the header avatar right above is already the site's mark. */
+	.byline {
+		margin: 1.25rem 0 2.5rem;
+
+		& p {
+			margin: 0;
+			line-height: 1.35;
+		}
+	}
+
+	.author {
+		font-weight: 600;
+	}
+
+	.post-meta {
+		color: var(--color-muted);
+		font-size: 0.9em;
+	}
+
+	.post-footer {
+		margin-top: 3rem;
+		padding-top: 1.5rem;
+		border-top: 1px solid var(--color-border);
+	}
+
+	/* Rendered Markdown isn't in this component's scope, so these reach it with :global. */
+	.prose {
+		font-size: 1.05em;
+		line-height: 1.7;
+
+		/* The global `p { line-height: 1.5 }` would otherwise beat the inherited value. */
+		& :global(:is(p, li)) {
+			line-height: inherit;
+		}
+
+		& :global(:is(h2, h3, h4)) {
+			margin: 2.5rem 0 0.75rem;
+			line-height: 1.25;
+		}
+
+		& :global(h3) {
+			font-size: 1.2em;
+		}
+
+		& :global(:is(p, ul, ol, blockquote, pre, table)) {
+			margin: 0 0 1.25rem;
+		}
+
+		& :global(:is(ul, ol)) {
+			padding-left: 1.5rem;
+		}
+
+		& :global(li + li) {
+			margin-top: 0.75rem;
+		}
+
+		& :global(li > :is(p, pre)) {
+			margin: 0.5rem 0;
+		}
+
+		& :global(:not(pre) > code) {
+			font-family: var(--font-mono);
+			font-size: 0.88em;
+			padding: 0.1em 0.2em;
+			border-radius: 0.25em;
+			background-color: var(--color-j);
+			overflow-wrap: anywhere;
+		}
+
+		/* Long lines scroll inside the block instead of widening the page (#241 styles it further). */
+		& :global(pre) {
+			font-family: var(--font-mono);
+			font-size: 0.88em;
+			line-height: 1.55;
+			padding: 1rem 1.25rem;
+			border: 1px solid var(--color-border);
+			border-radius: 0.5rem;
+			overflow-x: auto;
+		}
+
+		/* Browsers give <code> its own monospace font, which would beat the inherited one. */
+		& :global(pre code) {
+			font: inherit;
+		}
+
+		& :global(blockquote) {
+			padding-left: 1rem;
+			border-left: 3px solid var(--color-border);
+			color: var(--color-muted);
+		}
+
+		& :global(img) {
+			max-width: 100%;
+			height: auto;
+			border-radius: 0.5rem;
+		}
+
+		& :global(hr) {
+			border: none;
+			border-top: 1px solid var(--color-border);
+			margin: 2.5rem 0;
+		}
+	}
+</style>
