@@ -18,6 +18,7 @@
 		"lighthouse": "node tools/observe/lighthouse.ts"
 	},
 	"devDependencies": {
+		"@astrojs/sitemap": "^3.7.7",
 		"@astrojs/svelte": "^9.1.6",
 		"@eslint/compat": "^2.1.1",
 		"@eslint/js": "^10.0.1",
