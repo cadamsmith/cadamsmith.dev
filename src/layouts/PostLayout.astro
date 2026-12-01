@@ -1,0 +1,150 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import { siteResources } from '../config/siteResources';
+import { formatPostDate, isoDate } from '../lib/posts';
+
+interface Props {
+	title: string;
+	description: string;
+	date: Date;
+	updated?: Date;
+}
+
+const { title, description, date, updated } = Astro.props;
+const replyHref = `mailto:${siteResources.emailAddress}?subject=${encodeURIComponent(`Re: ${title}`)}`;
+---
+
+<BaseLayout title={title} description={description}>
+	<article class="post">
+		<header class="post-header">
+			<a class="back" href="/writing">
+				← Writing
+			</a>
+			<h1>{title}</h1>
+			<p class="post-meta">
+				<time datetime={isoDate(date)}>{formatPostDate(date)}</time>
+				{updated && (
+					<span>
+						· Updated <time datetime={isoDate(updated)}>{formatPostDate(updated)}</time>
+					</span>
+				)}
+			</p>
+		</header>
+
+		<div class="prose">
+			<slot />
+		</div>
+
+		<footer class="post-footer">
+			<a href={replyHref}>Reply by email</a>
+		</footer>
+	</article>
+</BaseLayout>
+
+<style>
+	.post {
+		/* `main > *` adds side padding; keep it inside the width. */
+		box-sizing: border-box;
+		width: 100%;
+		max-width: 42rem;
+		margin: 0 auto;
+	}
+
+	.back {
+		font-size: 0.9em;
+		text-decoration: none;
+	}
+
+	.post-header h1 {
+		font-size: 2.25em;
+		margin-top: 1.25rem;
+	}
+
+	@media (max-width: 700px) {
+		.post-header h1 {
+			font-size: 1.75em;
+		}
+	}
+
+	.post-meta {
+		color: var(--color-muted);
+		font-size: 0.9em;
+		margin: 0 0 2rem;
+	}
+
+	.post-footer {
+		margin-top: 3rem;
+		padding-top: 1.5rem;
+		border-top: 1px solid var(--color-border);
+	}
+
+	/* Rendered Markdown isn't in this component's scope, so these reach it with :global. */
+	.prose {
+		font-size: 1.05em;
+		line-height: 1.7;
+
+		& :global(:is(h2, h3, h4)) {
+			margin: 2.5rem 0 0.75rem;
+			line-height: 1.25;
+		}
+
+		& :global(h3) {
+			font-size: 1.2em;
+		}
+
+		& :global(:is(p, ul, ol, blockquote, pre, table)) {
+			margin: 0 0 1.25rem;
+		}
+
+		& :global(:is(ul, ol)) {
+			padding-left: 1.5rem;
+		}
+
+		& :global(li + li) {
+			margin-top: 0.4rem;
+		}
+
+		& :global(li > :is(p, pre)) {
+			margin: 0.5rem 0;
+		}
+
+		& :global(:not(pre) > code) {
+			font-family: var(--font-mono);
+			font-size: 0.88em;
+			padding: 0.1em 0.35em;
+			border: 1px solid var(--color-border);
+			border-radius: 0.3em;
+			background-color: var(--color-i);
+			overflow-wrap: anywhere;
+		}
+
+		/* Long lines scroll inside the block instead of widening the page (#241 styles it further). */
+		& :global(pre) {
+			font-family: var(--font-mono);
+			font-size: 0.88em;
+			line-height: 1.55;
+			padding: 1rem 1.25rem;
+			border: 1px solid var(--color-border);
+			border-radius: 0.5rem;
+			overflow-x: auto;
+		}
+
+		& :global(blockquote) {
+			padding-left: 1rem;
+			border-left: 3px solid var(--color-border);
+			color: var(--color-muted);
+		}
+
+		& :global(img) {
+			max-width: 100%;
+			height: auto;
+			border-radius: 0.5rem;
+		}
+
+		& :global(hr) {
+			border: none;
+			border-top: 1px solid var(--color-border);
+			margin: 2.5rem 0;
+		}
+	}
+</style>
