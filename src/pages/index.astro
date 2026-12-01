@@ -12,7 +12,10 @@ import Timeline from '../lib/components/Timeline.svelte';
 import MusicPlayer from '../lib/components/MusicPlayer.svelte';
 import ProjectCard from '../lib/components/ProjectCard.svelte';
 import MoroccoEasterEgg from '../lib/components/MoroccoEasterEgg.svelte';
-import { escapeHtml, toCommandProject } from '../lib/commands';
+import { escapeHtml, toCommandPost, toCommandProject } from '../lib/commands';
+import { blogEnabled } from '../writing/flag';
+import { getPublishedPosts } from '../lib/getPublishedPosts';
+import { formatPostDate, isoDate } from '../lib/posts';
 import { extractVideoId, thumbnailUrl } from '../lib/youtube';
 import type { Skill } from '../lib/types/Skill';
 import type { TimelineItem } from '../lib/types/TimelineItem';
@@ -89,6 +92,10 @@ const projects: Project[] = projectEntries
 	.map((entry) => ({ ...entry.data }))
 	.sort((a, b) => a.order - b.order);
 
+// The three latest posts for the Writing section, or none while /writing isn't built (#246).
+const posts = blogEnabled ? await getPublishedPosts() : [];
+const latestPosts = posts.slice(0, 3);
+
 const heroBlurb = await getEntry('blurbs', 'hero');
 const { Content: HeroContent } = await render(heroBlurb!);
 
@@ -151,6 +158,7 @@ const whoami = [
 				<TerminalWidget
 					whoami={whoami}
 					projects={projects.map(toCommandProject)}
+					posts={posts.map(toCommandPost)}
 					client:visible
 				/>
 			</div>
@@ -197,6 +205,28 @@ const whoami = [
 			))}
 		</ul>
 	</section>
+
+	{latestPosts.length > 0 && (
+		<section id="writing">
+			<h2>Writing</h2>
+
+			<ul class="latest-posts">
+				{latestPosts.map((post) => (
+					<li>
+						<a href={`/writing/${post.id}/`}>{post.data.title}</a>
+						<p>{post.data.description}</p>
+						<time datetime={isoDate(post.data.date)}>
+							{formatPostDate(post.data.date)}
+						</time>
+					</li>
+				))}
+			</ul>
+
+			<p class="all-posts">
+				<a href="/writing/">All writing</a>
+			</p>
+		</section>
+	)}
 
 	<section class="contact" id="contact">
 		<div class="contact-main">
@@ -476,6 +506,41 @@ const whoami = [
 			grid-template-columns: minmax(0, 1fr);
 			row-gap: 0.5rem;
 		}
+	}
+
+	/* Writing: the three latest posts, in the same row format as /writing (#246). */
+	.latest-posts {
+		max-width: 43.5rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+
+		& li + li {
+			margin-top: 1.5rem;
+		}
+
+		& a {
+			font-size: 1.1em;
+			text-decoration: none;
+
+			&:hover {
+				text-decoration: underline;
+			}
+		}
+
+		& p {
+			margin: 0.25rem 0;
+			color: var(--color-muted);
+		}
+
+		& time {
+			color: var(--color-muted);
+			font-size: 0.85em;
+		}
+	}
+
+	.all-posts {
+		margin: 1.75rem 0 0;
 	}
 
 	.project-grid {

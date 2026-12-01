@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { fuzzyMatch, slug, splitCommand, suggestCompletion } from './commands';
+import {
+	siteSections,
+	toCommandPost,
+	fuzzyMatch,
+	slug,
+	splitCommand,
+	suggestCompletion
+} from './commands';
 
 describe('splitCommand', () => {
 	it('lowercases the command and keeps argument casing', () => {
@@ -63,5 +70,41 @@ describe('suggestCompletion', () => {
 		expect(suggestCompletion('goto', [], commands, argsFor)).toBe('');
 		expect(suggestCompletion('zzz', [], commands, argsFor)).toBe('');
 		expect(suggestCompletion('', ['help'], commands, argsFor)).toBe('');
+	});
+});
+
+describe('siteSections', () => {
+	it('adds Writing before Contact only when asked', () => {
+		expect(siteSections(false).map((x) => x.id)).toEqual([
+			'about',
+			'technologies',
+			'experience',
+			'projects',
+			'contact'
+		]);
+		expect(siteSections(true).map((x) => x.id)).toEqual([
+			'about',
+			'technologies',
+			'experience',
+			'projects',
+			'writing',
+			'contact'
+		]);
+	});
+});
+
+describe('toCommandPost', () => {
+	it('keeps the slug, title, tagline and an ISO date', () => {
+		expect(
+			toCommandPost({
+				id: 'a-post',
+				data: { title: 'A post', description: 'About it.', date: new Date('2026-12-01') }
+			})
+		).toEqual({
+			slug: 'a-post',
+			title: 'A post',
+			description: 'About it.',
+			date: '2026-12-01'
+		});
 	});
 });

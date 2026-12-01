@@ -4,19 +4,29 @@
  * so they're unit-tested.
  */
 
+import { blogEnabled } from '../writing/flag';
+
 export interface SiteSection {
 	id: string;
 	label: string;
 }
 
-/** Sections of the home page, in page order. Ids match the `<section id>`s in index.astro. */
-export const SECTIONS: SiteSection[] = [
-	{ id: 'about', label: 'About' },
-	{ id: 'technologies', label: 'Technologies' },
-	{ id: 'experience', label: 'Experience' },
-	{ id: 'projects', label: 'Projects' },
-	{ id: 'contact', label: 'Contact' }
-];
+/**
+ * Sections of the home page, in page order. Ids match the `<section id>`s in
+ * index.astro. Writing is there only while /writing is built (#246).
+ */
+export function siteSections(includeWriting: boolean): SiteSection[] {
+	return [
+		{ id: 'about', label: 'About' },
+		{ id: 'technologies', label: 'Technologies' },
+		{ id: 'experience', label: 'Experience' },
+		{ id: 'projects', label: 'Projects' },
+		...(includeWriting ? [{ id: 'writing', label: 'Writing' }] : []),
+		{ id: 'contact', label: 'Contact' }
+	];
+}
+
+export const SECTIONS: SiteSection[] = siteSections(blogEnabled);
 
 /** The slice of a project both command surfaces need. */
 export interface CommandProject {
@@ -45,6 +55,27 @@ export function toCommandProject(project: {
 		technologies: project.technologies,
 		status: project.status,
 		url: project.liveUrl ?? project.githubUrl
+	};
+}
+
+/** The slice of a post both command surfaces need (#246). */
+export interface CommandPost {
+	slug: string;
+	title: string;
+	description: string;
+	/** `YYYY-MM-DD`. */
+	date: string;
+}
+
+export function toCommandPost(post: {
+	id: string;
+	data: { title: string; description: string; date: Date };
+}): CommandPost {
+	return {
+		slug: post.id,
+		title: post.data.title,
+		description: post.data.description,
+		date: post.data.date.toISOString().slice(0, 10)
 	};
 }
 

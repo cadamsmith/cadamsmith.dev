@@ -11,7 +11,16 @@ const projects = [
 	}
 ];
 
-function setup() {
+const posts = [
+	{
+		slug: 'keep-your-bundle-urls',
+		title: 'Keep <your> bundle URLs',
+		description: 'Same URLs on both.',
+		date: '2026-12-01'
+	}
+];
+
+function setup(withPosts = false) {
 	const actions: TerminalActions = {
 		goToSection: vi.fn(),
 		goToPage: vi.fn(),
@@ -22,7 +31,12 @@ function setup() {
 		nowPlaying: () => ({ title: 'Song', artist: 'Band', playing: true }),
 		revealMorocco: vi.fn()
 	};
-	const terminal = new Terminal({ whoami: 'me', projects, actions });
+	const terminal = new Terminal({
+		whoami: 'me',
+		projects,
+		posts: withPosts ? posts : [],
+		actions
+	});
 	const run = (command: string) => {
 		terminal.sessions[terminal.sessions.length - 1].command = command;
 		terminal.executeCommand();
@@ -90,5 +104,29 @@ describe('Terminal', () => {
 	it('escapes unknown commands', () => {
 		const { run } = setup();
 		expect(run('<b>')).toBe('&lt;b&gt;: command not found. Try `help`');
+	});
+
+	describe('posts (#246)', () => {
+		it('lists posts and prints escaped post details with a link', () => {
+			const { run } = setup(true);
+			expect(run('ls posts')).toContain('2026-12-01  keep-your-bundle-urls');
+			const output = run('cat keep-your-bundle-urls');
+			expect(output).toContain('Keep &lt;your&gt; bundle URLs');
+			expect(output).toContain('href="/writing/keep-your-bundle-urls/"');
+			expect(run('cat nope')).toContain('No such project or post');
+		});
+
+		it('mentions posts in help only when there are some', () => {
+			expect(setup(true).run('help')).toContain('ls [projects|posts]');
+			const without = setup(false).run('help');
+			expect(without).toContain('ls [projects]');
+			expect(without).not.toContain('posts');
+		});
+
+		it('behaves as before without posts', () => {
+			const { run } = setup(false);
+			expect(run('ls posts')).toContain('No such directory');
+			expect(run('cat keep-your-bundle-urls')).toContain('No such project');
+		});
 	});
 });
