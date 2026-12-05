@@ -2,6 +2,7 @@
 title: 'Move your MVC 5 bundles to ASP.NET Core without changing a single URL'
 description: 'DragonBundles serves the same bundle URLs on System.Web and ASP.NET Core, and replaces WebGrease with NUglify.'
 date: 2026-12-01
+updated: 2026-12-05
 tags: ['dotnet', 'aspnet', 'migration', 'dragonbundles']
 ---
 
@@ -33,7 +34,7 @@ Classic ASP.NET:
 
 ```csharp title="App_Start/BundleConfig.cs"
 bundles.AddScriptBundle(
-    "~/bundles/jquery", "~/Scripts/jquery-3.7.1.js");
+    "~/bundles/jquery", "~/Scripts/jquery-{version}.js");
 ```
 
 ```razor title="Views/Shared/_Layout.cshtml"
@@ -44,21 +45,21 @@ ASP.NET Core:
 
 ```csharp title="Program.cs"
 app.UseBundling(b => b.AddScriptBundle(
-    "~/bundles/jquery", "~/Scripts/jquery-3.7.1.js"));
+    "~/bundles/jquery", "~/Scripts/jquery-{version}.js"));
 ```
 
 ```razor title="Views/Shared/_Layout.cshtml"
 <script-bundle name="~/bundles/jquery" />
 ```
 
-Both serve `/bundles/jquery?v=…`, minified with NUglify, with a Subresource Integrity hash on the tag and a source map at `/bundles/jquery.map`. So you can switch the legacy app to DragonBundles first, deploy, and check that nothing changed. Then you move to ASP.NET Core with the same file lists and the same URLs. If you also want identical markup, two options drop the extra attributes so the tags are exactly what `Styles.Render` and `Scripts.Render` emitted.
+Both serve `/bundles/jquery?v=…`, minified with NUglify, with a Subresource Integrity hash on the tag and a source map at `/bundles/jquery.map`. So you can switch the legacy app to DragonBundles first, deploy, and check that nothing changed. Then you move to ASP.NET Core with the same file lists and the same URLs. Since 0.6.0, `{version}` tokens resolve on ASP.NET Core exactly as System.Web resolves them ([ADR 0009](https://github.com/cadamsmith/dragon-bundles/blob/main/docs/decisions/0009-version-tokens-match-system-web.md)), so a `BundleConfig` pattern like `jquery-{version}.js` copies over unchanged and matches the same files. If you also want identical markup, two options drop the extra attributes so the tags are exactly what `Styles.Render` and `Scripts.Render` emitted.
 
 ## three System.Web behaviours that bite during a migration
 
 Building this meant testing against the real System.Web pipeline: the actual `System.Web.Optimization` handler, with views compiled at runtime. Three behaviours came out of that, each now pinned by a test, and each one changes what a browser receives:
 
 1. **System.Web reorders your files.** With optimizations on, `BundleCollection.FileSetOrderList` moves files such as `jquery*`, `modernizr*`, `reset.css` and `normalize.css` to the front, whatever order you listed them in. ASP.NET Core bundlers use the listed order, so a script that depends on order can break only after the move. DragonBundles has an opt-in `PreserveFileOrder` so the legacy app serves the listed order first. ([test](https://github.com/cadamsmith/dragon-bundles/blob/main/tests/DragonBundles.Tests/SystemWeb/LiveHost/LiveSiteTests.cs))
-2. **It serves `x.min.js` when you listed `x.js`.** In release mode, a listed file with a `.min` sibling is served from the sibling (`FileExtensionReplacementList`). Know which file you were actually shipping before you copy the list.
+2. **It serves `x.min.js` when you listed `x.js`.** In release mode, a listed file with a `.min` sibling is served from the sibling (`FileExtensionReplacementList`). Know which file you were actually shipping before you copy the list: to serve the same bytes on both frameworks, write the `.min` into the pattern (`jquery-{version}.min.js`).
 3. **`CssRewriteUrlTransform` ignores virtual directories.** Under an IIS application at `/myapp`, it rewrites `url(../img/logo.svg)` to `/Content/img/logo.svg`, missing the `/myapp` and so returning a 404. DragonBundles writes CSS urls relative to the bundle instead, on both frameworks, so they work under any virtual directory or `PathBase`.
 
 ## when to use something else
@@ -90,6 +91,6 @@ dotnet add package DragonBundles
 
 - [README](https://github.com/cadamsmith/dragon-bundles#readme)
 - [Migration walkthrough](https://github.com/cadamsmith/dragon-bundles/blob/main/docs/migration-walkthrough.md)
-- [0.5.0 release notes](https://github.com/cadamsmith/dragon-bundles/releases/tag/v0.5.0)
+- [0.6.0 release notes](https://github.com/cadamsmith/dragon-bundles/releases/tag/v0.6.0)
 
 Issues and questions are welcome on [GitHub](https://github.com/cadamsmith/dragon-bundles/issues).
