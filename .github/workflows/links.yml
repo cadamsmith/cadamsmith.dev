@@ -1,0 +1,98 @@
+name: Links
+
+# Weekly check of every external link on the built site, plus that each song's YouTube
+# video still exists (#234). Broken links go into a single open "Broken links" issue,
+# which is closed when a later run comes back clean. Doesn't run on PRs.
+on:
+  schedule:
+    - cron: '0 13 * * 1' # Mondays, 13:00 UTC
+  workflow_dispatch:
+  push:
+    branches: [feat/link-checker] # TEMPORARY: testing on the PR branch
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: links
+  cancel-in-progress: false
+
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+
+      # External links in the built HTML. Hosts that block bots (LinkedIn) and
+      # placeholder domains are skipped. YouTube embeds return 200 even for removed
+      # videos, so they're checked separately below.
+      - name: Check links
+        id: lychee
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: >-
+            --no-progress
+            --scheme https --scheme http
+            --max-concurrency 8
+            --max-retries 3
+            --retry-wait-time 5
+            --timeout 30
+            --accept '200..=299,429'
+            --exclude '^https?://([a-z]+\.)?linkedin\.com'
+            --exclude '^https?://(www\.)?example\.(com|org)'
+            --exclude '^https?://(www\.)?youtube(-nocookie)?\.com/embed/'
+            --exclude '^https?://localhost'
+            'dist/**/*.html'
+          format: markdown
+          output: lychee.md
+          fail: false
+          token: ${{ github.token }}
+
+      - name: Check YouTube videos
+        id: youtube
+        continue-on-error: true
+        run: node tools/links/youtube.ts --out youtube.md
+
+      - name: Open, update or close the Broken links issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LINKS_FAILED: ${{ steps.lychee.outputs.exit_code != '0' }}
+          VIDEOS_FAILED: ${{ steps.youtube.outcome == 'failure' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title='Broken links'
+          issue=$(gh issue list --state open --search "in:title \"$title\"" --json number,title \
+            --jq ".[] | select(.title == \"$title\") | .number" | head -n1)
+
+          if [ "$LINKS_FAILED" != true ] && [ "$VIDEOS_FAILED" != true ]; then
+            echo "All links OK."
+            if [ -n "$issue" ]; then
+              gh issue close "$issue" --comment "All links passed in $RUN_URL."
+            fi
+            exit 0
+          fi
+
+          {
+            echo "The weekly link check ([run]($RUN_URL)) found broken links. This issue is"
+            echo "updated by each run and closed when a run comes back clean."
+            if [ "$VIDEOS_FAILED" = true ]; then
+              echo; echo "## YouTube videos"; echo; cat youtube.md
+            fi
+            if [ "$LINKS_FAILED" = true ]; then
+              echo; echo "## Links"; echo; cat lychee.md
+            fi
+          } > body.md
+          cat body.md >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -n "$issue" ]; then
+            gh issue edit "$issue" --body-file body.md
+          else
+            gh issue create --title "$title" --label bug --body-file body.md
+          fi
