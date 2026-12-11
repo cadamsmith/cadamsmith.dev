@@ -30,8 +30,9 @@ jobs:
       - run: npm ci
       - run: npm run build
 
-      # External links in the built HTML. Hosts that block bots (LinkedIn) and
-      # placeholder domains are skipped. YouTube embeds return 200 even for removed
+      # Every link in the built HTML: root-relative ones against dist/, external ones
+      # over the network. Hosts that block bots (LinkedIn, npm) and placeholder domains
+      # are skipped. YouTube embeds return 200 even for removed
       # videos, so they're checked separately below.
       - name: Check links
         id: lychee
@@ -39,13 +40,14 @@ jobs:
         with:
           args: >-
             --no-progress
-            --scheme https --scheme http
+            --root-dir ${{ github.workspace }}/dist
             --max-concurrency 8
             --max-retries 3
             --retry-wait-time 5
             --timeout 30
             --accept '200..=299,429'
             --exclude '^https?://([a-z]+\.)?linkedin\.com'
+            --exclude '^https?://(www\.)?npmjs\.com'
             --exclude '^https?://(www\.)?example\.(com|org)'
             --exclude '^https?://(www\.)?youtube(-nocookie)?\.com/embed/'
             --exclude '^https?://localhost'
@@ -90,6 +92,12 @@ jobs:
             fi
           } > body.md
           cat body.md >> "$GITHUB_STEP_SUMMARY"
+          # GitHub caps issue bodies at 65,536 characters.
+          if [ "$(wc -c < body.md)" -gt 60000 ]; then
+            head -c 60000 body.md > body.tmp
+            printf '\n\n…truncated; the full report is in the run summary.\n' >> body.tmp
+            mv body.tmp body.md
+          fi
 
           if [ -n "$issue" ]; then
             gh issue edit "$issue" --body-file body.md
