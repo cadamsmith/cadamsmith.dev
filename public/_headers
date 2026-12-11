@@ -4,3 +4,13 @@
 # new URL, so it's safe to cache forever. Pages' default here is 4h + revalidate.
 /_astro/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Security headers on every response (#232). The Content-Security-Policy-Report-Only
+# header is added at build time by the csp() integration (src/lib/cspIntegration.ts),
+# since it lists hashes of the built pages' inline scripts and styles.
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: accelerometer=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Frame-Options: DENY

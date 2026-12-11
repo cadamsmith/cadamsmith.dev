@@ -7,12 +7,14 @@ import { siteCodeTheme } from './src/writing/shikiTheme';
 import { codeTransformers } from './src/writing/shikiTransformers';
 import { satteri } from '@astrojs/markdown-satteri';
 import { headingAnchors } from './src/writing/headingAnchors';
+import { csp } from './src/lib/cspIntegration';
 
 export default defineConfig({
 	// Absolute base for the sitemap, canonical URLs and Open Graph tags. PR previews
 	// build with it too, so their sitemap lists production URLs.
 	site: 'https://cadamsmith.dev',
-	integrations: [svelte(), sitemap({ filter: (page) => !page.includes('/404') })],
+	// csp() hashes the built pages' inline code into a report-only CSP in _headers (#232).
+	integrations: [svelte(), sitemap({ filter: (page) => !page.includes('/404') }), csp()],
 	output: 'static',
 	// Code blocks in posts: the site's palette, filename captions, line highlights,
 	// diff lines and a copy button (#241). See src/writing/.
@@ -52,6 +54,12 @@ export default defineConfig({
 		}
 	],
 	vite: {
+		build: {
+			// Emit Astro's processed <script>s as files instead of inlining the small ones.
+			// The View Transitions router follows an incoming page's inline module script
+			// with an empty `data:` script, which the CSP doesn't allow (#232).
+			assetsInlineLimit: (file) => (file.endsWith('.js') ? false : undefined)
+		},
 		// Fixed icons in Svelte islands compile to inline-SVG components at build time
 		// (`import IconX from '~icons/mdi/x'`) — no runtime fetch from the Iconify API.
 		plugins: [
