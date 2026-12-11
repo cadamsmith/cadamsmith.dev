@@ -48,6 +48,16 @@ Current baseline: 100 in all four categories on `/`, `/writing/` and the
 except mobile performance at 99 (LCP is the first of 20 build-time posters; a YouTube
 embed loads only when a card is clicked). Keep it at 90+.
 
+### Link checker (`.github/workflows/links.yml`)
+
+Runs weekly (and on `workflow_dispatch`, not on PRs). It checks that each song's YouTube
+video still exists, via oEmbed (`tools/links/youtube.ts`, `node tools/links/youtube.ts`
+locally). It then builds the site and runs lychee over `dist/`. Root-relative links are
+resolved against `dist/`; LinkedIn and npm are skipped because they block bots. Problems
+go into one open `Broken links` issue, which each run updates and the next clean run
+closes. A removed video also fails `npm run build`, because its poster is fetched at
+build time, so a deploy after a video disappears will fail until the song is removed.
+
 ### Resume generator (`tools/resume/`)
 
 `npm run resume` runs a local **Gleam** CLI that reads the content collections
