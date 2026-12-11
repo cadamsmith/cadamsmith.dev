@@ -13,7 +13,6 @@ import MusicPlayer from '../lib/components/MusicPlayer.svelte';
 import ProjectCard from '../lib/components/ProjectCard.svelte';
 import MoroccoEasterEgg from '../lib/components/MoroccoEasterEgg.svelte';
 import { escapeHtml, toCommandPost, toCommandProject } from '../lib/commands';
-import { blogEnabled } from '../writing/flag';
 import { getPublishedPosts } from '../lib/getPublishedPosts';
 import { formatPostDate, isoDate } from '../lib/posts';
 import { extractVideoId, thumbnailUrl } from '../lib/youtube';
@@ -92,8 +91,8 @@ const projects: Project[] = projectEntries
 	.map((entry) => ({ ...entry.data }))
 	.sort((a, b) => a.order - b.order);
 
-// The three latest posts for the Writing section, or none while /writing isn't built (#246).
-const posts = blogEnabled ? await getPublishedPosts() : [];
+// The three latest posts for the Writing section (#246).
+const posts = await getPublishedPosts();
 const latestPosts = posts.slice(0, 3);
 
 const heroBlurb = await getEntry('blurbs', 'hero');

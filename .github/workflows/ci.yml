@@ -72,11 +72,19 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      # /writing is behind a flag until launch (#240, #247): a default build must not
-      # contain the section or link to it.
-      - name: No /writing in a default build
+      # /writing (#247): the section, its feed and the posts are built and in the sitemap,
+      # and draft posts aren't.
+      - name: /writing is built
         run: |
-          if [ -e dist/writing ] || grep -rIlq 'href="/writing' dist; then
-            echo "::error::A default build contains /writing or links to it. The writing flag must be off in production."
-            exit 1
-          fi
+          fail() { echo "::error::$1"; exit 1; }
+          for f in index.html rss.xml tags/index.html keep-your-bundle-urls/index.html; do
+            [ -f "dist/writing/$f" ] || fail "dist/writing/$f is missing"
+          done
+          grep -q 'https://cadamsmith.dev/writing/keep-your-bundle-urls/' dist/sitemap-*.xml \
+            || fail "The sitemap doesn't list the posts"
+          for f in src/content/posts/*.md; do
+            if grep -q '^draft: true' "$f"; then
+              slug=$(basename "$f" .md)
+              [ ! -e "dist/writing/$slug" ] || fail "Draft post $slug was built"
+            fi
+          done

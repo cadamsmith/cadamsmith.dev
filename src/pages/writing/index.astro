@@ -1,7 +1,7 @@
 ---
 import Icon from '../../components/Icon.astro';
-import WritingPage from '../WritingPage.astro';
-import PostList from '../PostList.astro';
+import WritingPage from '../../writing/WritingPage.astro';
+import PostList from '../../writing/PostList.astro';
 import { getPublishedPosts } from '../../lib/getPublishedPosts';
 
 const posts = await getPublishedPosts();

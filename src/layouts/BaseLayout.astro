@@ -7,7 +7,6 @@ import CommandPalette from '../lib/components/CommandPalette.svelte';
 import { getCollection } from 'astro:content';
 import { toCommandPost, toCommandProject } from '../lib/commands';
 import { getPublishedPosts } from '../lib/getPublishedPosts';
-import { blogEnabled } from '../writing/flag';
 import '../styles/global.scss';
 
 interface Props {
@@ -41,8 +40,7 @@ const paletteProjects = (await getCollection('projects'))
 	.sort((a, b) => a.data.order - b.data.order)
 	.map((entry) => toCommandProject(entry.data));
 
-// Empty while /writing isn't built, so the palette looks exactly as before (#246).
-const palettePosts = blogEnabled ? (await getPublishedPosts()).map(toCommandPost) : [];
+const palettePosts = (await getPublishedPosts()).map(toCommandPost);
 ---
 
 <!doctype html>
@@ -62,14 +60,12 @@ const palettePosts = blogEnabled ? (await getPublishedPosts()).map(toCommandPost
 		<ClientRouter />
 		<title>{title}</title>
 		<meta name="description" content={description} />
-		{blogEnabled && (
-			<link
-				rel="alternate"
-				type="application/rss+xml"
-				title="Adam Smith: Writing"
-				href="/writing/rss.xml"
-			/>
-		)}
+		<link
+			rel="alternate"
+			type="application/rss+xml"
+			title="Adam Smith: Writing"
+			href="/writing/rss.xml"
+		/>
 		{canonical && <link rel="canonical" href={canonicalUrl} />}
 		<meta property="og:type" content={article ? 'article' : 'website'} />
 		<meta property="og:site_name" content="Adam Smith" />

@@ -44,6 +44,8 @@ jobs:
           npm run lighthouse --
           --url http://localhost:4321/
           --url http://localhost:4321/songs
+          --url http://localhost:4321/writing/
+          --url http://localhost:4321/writing/keep-your-bundle-urls/
           --informational performance
           --summary lighthouse.md
 
