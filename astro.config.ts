@@ -7,12 +7,14 @@ import { siteCodeTheme } from './src/writing/shikiTheme';
 import { codeTransformers } from './src/writing/shikiTransformers';
 import { satteri } from '@astrojs/markdown-satteri';
 import { headingAnchors } from './src/writing/headingAnchors';
+import { csp } from './src/lib/cspIntegration';
 
 export default defineConfig({
 	// Absolute base for the sitemap, canonical URLs and Open Graph tags. PR previews
 	// build with it too, so their sitemap lists production URLs.
 	site: 'https://cadamsmith.dev',
-	integrations: [svelte(), sitemap({ filter: (page) => !page.includes('/404') })],
+	// csp() hashes the built pages' inline code into a report-only CSP in _headers (#232).
+	integrations: [svelte(), sitemap({ filter: (page) => !page.includes('/404') }), csp()],
 	output: 'static',
 	// Code blocks in posts: the site's palette, filename captions, line highlights,
 	// diff lines and a copy button (#241). See src/writing/.
