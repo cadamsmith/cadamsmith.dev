@@ -2,7 +2,6 @@
 import { siteResources } from '../config/siteResources';
 import Icon from './Icon.astro';
 import NavBrand from '../lib/components/NavBrand.svelte';
-import { blogEnabled } from '../writing/flag';
 ---
 
 <link rel="preload" as="image" href="/images/profile.png" />
@@ -12,11 +11,9 @@ import { blogEnabled } from '../writing/flag';
 	<NavBrand client:load />
 
 	<div class="header-right">
-		{blogEnabled && (
-			<a class="writing-link" href="/writing">
-				Writing
-			</a>
-		)}
+		<a class="writing-link" href="/writing">
+			Writing
+		</a>
 
 		<!-- Opens the command palette (CommandPalette island, delegated click). -->
 		<button

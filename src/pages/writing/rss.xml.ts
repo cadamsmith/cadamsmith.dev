@@ -3,8 +3,7 @@ import type { APIContext } from 'astro';
 import { getPublishedPosts } from '../../lib/getPublishedPosts';
 import { feedHtml } from '../../lib/feed';
 
-// /writing/rss.xml (#244). Injected with the rest of /writing, so it's only built when
-// the flag is on. Full post HTML, newest first; drafts are left out outside dev.
+// /writing/rss.xml (#244). Full post HTML, newest first; drafts are left out outside dev.
 export async function GET(context: APIContext) {
 	const site = context.site!;
 	const feedUrl = new URL('/writing/rss.xml', site).href;

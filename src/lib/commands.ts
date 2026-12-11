@@ -4,29 +4,20 @@
  * so they're unit-tested.
  */
 
-import { blogEnabled } from '../writing/flag';
-
 export interface SiteSection {
 	id: string;
 	label: string;
 }
 
-/**
- * Sections of the home page, in page order. Ids match the `<section id>`s in
- * index.astro. Writing is there only while /writing is built (#246).
- */
-export function siteSections(includeWriting: boolean): SiteSection[] {
-	return [
-		{ id: 'about', label: 'About' },
-		{ id: 'technologies', label: 'Technologies' },
-		{ id: 'experience', label: 'Experience' },
-		{ id: 'projects', label: 'Projects' },
-		...(includeWriting ? [{ id: 'writing', label: 'Writing' }] : []),
-		{ id: 'contact', label: 'Contact' }
-	];
-}
-
-export const SECTIONS: SiteSection[] = siteSections(blogEnabled);
+/** Sections of the home page, in page order. Ids match the `<section id>`s in index.astro. */
+export const SECTIONS: SiteSection[] = [
+	{ id: 'about', label: 'About' },
+	{ id: 'technologies', label: 'Technologies' },
+	{ id: 'experience', label: 'Experience' },
+	{ id: 'projects', label: 'Projects' },
+	{ id: 'writing', label: 'Writing' },
+	{ id: 'contact', label: 'Contact' }
+];
 
 /** The slice of a project both command surfaces need. */
 export interface CommandProject {

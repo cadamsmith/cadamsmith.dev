@@ -33,11 +33,12 @@ so it shows a flash of unstyled content production doesn't have.
   against production. Throttle to see font swaps and late hydration. `refresh` reloads
   scrolled to the bottom, where the music player paints before it hydrates.
 - `npm run lighthouse -- [--url …] [--desktop] [--runs n]` prints category medians
-  and lab metrics. The `Lighthouse` workflow runs it on every PR (mobile, `/` and
-  `/songs`) and posts the scores as a sticky comment; performance is informational in
+  and lab metrics. The `Lighthouse` workflow runs it on every PR (mobile, `/`,
+  `/songs`, `/writing/` and one post) and posts the scores as a sticky comment; performance is informational in
   CI because shared runners are noisy.
 
-Current baseline: 100 in all four categories on `/` (mobile and desktop). `/songs` is 100
+Current baseline: 100 in all four categories on `/`, `/writing/` and the
+`keep-your-bundle-urls` post (mobile and desktop). `/songs` is 100
 except mobile performance at 99 (LCP is the first of 20 build-time posters; a YouTube
 embed loads only when a card is clicked). Keep it at 90+.
 
@@ -83,7 +84,7 @@ Site content lives in `src/content/` as markdown files with YAML frontmatter, ma
 - `projects/` — project cards (name, emoji, description, technologies, links, status)
 - `songs/` — music player playlist + `/songs` page (YouTube embed URLs)
 - `blurbs/` — hero and contact copy; `heroTags/` — the info tags under the hero heading
-- `posts/` — `/writing` posts (title, description, date, updated, tags, draft); only built while the writing flag is on (see `src/writing/` below)
+- `posts/` — `/writing` posts (title, description, date, updated, tags, draft)
 
 Several fields (`resumeName`, `excludeFromResume`, `excludeFromSite`, `resumeTitle`,
 `resumeTechnologies`, `resumeDescription`, `includeInResume`, `bullets`) exist for the resume generator; see
@@ -95,8 +96,8 @@ Pages load content via `getCollection()` in Astro frontmatter — no API routes 
 
 ### Project structure
 
-- `src/pages/` — Astro file-based routing (`index.astro`, `songs.astro`, `404.astro`)
-- `src/writing/` — the `/writing` section, behind a flag until launch (#247): the `writing()` integration in `astro.config.ts` injects `src/writing/pages/` only under `astro dev` or with `BLOG=true`, and `blogEnabled` (`src/writing/flag.ts`) gates every link into it. CI fails if a default build contains `/writing`. Posts live in `src/content/posts/`; `draft: true` posts render only in dev.
+- `src/pages/` — Astro file-based routing (`index.astro`, `songs.astro`, `404.astro`, `writing/`)
+- `src/pages/writing/` — the `/writing` section: post list, posts, tags and the RSS feed (`rss.xml.ts`). Its shared components and the Markdown/Shiki plugins live in `src/writing/`. Posts live in `src/content/posts/`; `draft: true` posts render only in dev. CI checks that the section, feed and posts are built and in the sitemap, and that no draft is.
 - `src/layouts/` — BaseLayout.astro (HTML shell, head + fonts + meta description, Header/Footer, View Transitions)
 - `src/components/` — Astro components (Header.astro, Footer.astro, Icon.astro)
 - `src/lib/components/` — Svelte 5 components used as islands (`$props()`, `$state()` runes)
@@ -109,7 +110,7 @@ Pages load content via `getCollection()` in Astro frontmatter — no API routes 
 
 Only interactive components are islands: TerminalWidget (`client:visible`), NavBrand (`client:load`), MoroccoEasterEgg (`client:idle`), MusicPlayer (`client:idle`; server-renders the first track, shuffles on mount) and CommandPalette (`client:idle` + `transition:persist` in BaseLayout; ⌘K / Ctrl+K / `/`, or the header's "Jump to" chip).
 
-The terminal and the command palette share one command layer: pure helpers (sections, fuzzy match, autosuggest) in `src/lib/commands.ts` and page side effects in `src/lib/siteActions.ts`. Posts reach both as `CommandPost`s (palette: a "Writing" entry and a "Posts" group, passed from BaseLayout; terminal: `ls posts`, `cat <post>`, passed from index.astro), and `SECTIONS` gains `writing` (the home page's latest-posts section). All of it is empty or absent while the writing flag is off, so those surfaces are unchanged then. Islands talk to each other through window CustomEvents (`music:control`, `terminal:focus`, `morocco:reveal`), not imports. When adding a section or an action, wire it into both surfaces.
+The terminal and the command palette share one command layer: pure helpers (sections, fuzzy match, autosuggest) in `src/lib/commands.ts` and page side effects in `src/lib/siteActions.ts`. Posts reach both as `CommandPost`s (palette: a "Writing" entry and a "Posts" group, passed from BaseLayout; terminal: `ls posts`, `cat <post>`, passed from index.astro), and `SECTIONS` includes `writing` (the home page's latest-posts section). Islands talk to each other through window CustomEvents (`music:control`, `terminal:focus`, `morocco:reveal`), not imports. When adding a section or an action, wire it into both surfaces.
 
 The music player morphs into its track's card on `/songs` (view transition names `now-playing` / `now-playing-title`, set on the incoming page in an `astro:before-swap` listener in MusicPlayer). Keep the `song-<videoId>` ids and `.song-frame` / `.song-title` classes on `/songs` cards. Svelte components with no interactivity (Timeline, ProjectCard, SkillBadge) are rendered without a `client:*` directive, so they ship no JS. Header and Footer are Astro components.
 

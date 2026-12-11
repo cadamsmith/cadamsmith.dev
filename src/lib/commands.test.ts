@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-	siteSections,
+	SECTIONS,
 	toCommandPost,
 	fuzzyMatch,
 	slug,
@@ -73,16 +73,9 @@ describe('suggestCompletion', () => {
 	});
 });
 
-describe('siteSections', () => {
-	it('adds Writing before Contact only when asked', () => {
-		expect(siteSections(false).map((x) => x.id)).toEqual([
-			'about',
-			'technologies',
-			'experience',
-			'projects',
-			'contact'
-		]);
-		expect(siteSections(true).map((x) => x.id)).toEqual([
+describe('SECTIONS', () => {
+	it('lists the home page sections in page order', () => {
+		expect(SECTIONS.map((x) => x.id)).toEqual([
 			'about',
 			'technologies',
 			'experience',
