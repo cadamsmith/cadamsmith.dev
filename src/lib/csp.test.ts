@@ -35,7 +35,7 @@ describe('buildPolicy', () => {
 			styles: new Set(["'sha256-c'"])
 		});
 		expect(policy).toContain(
-			"script-src 'self' 'sha256-a' 'sha256-b' https://www.youtube.com;"
+			"script-src 'self' 'sha256-a' 'sha256-b' https://www.youtube.com https://static.cloudflareinsights.com;"
 		);
 		expect(policy).toContain("style-src 'self' 'sha256-c';");
 		expect(policy).toContain("frame-ancestors 'none'");

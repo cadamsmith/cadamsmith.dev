@@ -50,12 +50,24 @@ export const YOUTUBE = {
 	frame: ['https://www.youtube-nocookie.com', 'https://www.youtube.com']
 };
 
+/** Cloudflare Web Analytics: Pages injects its beacon into every page it serves. */
+export const CLOUDFLARE_ANALYTICS = {
+	script: ['https://static.cloudflareinsights.com'],
+	connect: ['https://cloudflareinsights.com']
+};
+
 /** The policy, as one header value. Hashes are sorted so the output is stable. */
 export function buildPolicy({ scripts, styles }: InlineHashes): string {
 	const sorted = (set: Set<string>) => [...set].sort();
 	const directives: [string, ...string[]][] = [
 		['default-src', "'self'"],
-		['script-src', "'self'", ...sorted(scripts), ...YOUTUBE.script],
+		[
+			'script-src',
+			"'self'",
+			...sorted(scripts),
+			...YOUTUBE.script,
+			...CLOUDFLARE_ANALYTICS.script
+		],
 		['style-src', "'self'", ...sorted(styles)],
 		// Inline style="" attributes: icon alignment, Shiki token colours, view
 		// transition names. They can't run script, so allowing them is low risk.
@@ -63,7 +75,7 @@ export function buildPolicy({ scripts, styles }: InlineHashes): string {
 		// The favicon is a data: SVG; YouTube posters are resized at build time.
 		['img-src', "'self'", 'data:'],
 		['font-src', "'self'"],
-		['connect-src', "'self'"],
+		['connect-src', "'self'", ...CLOUDFLARE_ANALYTICS.connect],
 		['frame-src', ...YOUTUBE.frame],
 		['object-src', "'none'"],
 		['base-uri', "'self'"],

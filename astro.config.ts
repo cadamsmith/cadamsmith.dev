@@ -54,6 +54,12 @@ export default defineConfig({
 		}
 	],
 	vite: {
+		build: {
+			// Emit Astro's processed <script>s as files instead of inlining the small ones.
+			// The View Transitions router follows an incoming page's inline module script
+			// with an empty `data:` script, which the CSP doesn't allow (#232).
+			assetsInlineLimit: (file) => (file.endsWith('.js') ? false : undefined)
+		},
 		// Fixed icons in Svelte islands compile to inline-SVG components at build time
 		// (`import IconX from '~icons/mdi/x'`) — no runtime fetch from the Iconify API.
 		plugins: [
