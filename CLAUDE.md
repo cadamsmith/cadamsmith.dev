@@ -187,3 +187,15 @@ Commit SHA and branch are available via `CF_PAGES_COMMIT_SHA` and `CF_PAGES_BRAN
 `public/_headers` sets `Cache-Control: public, max-age=31536000, immutable` on
 content-hashed `/_astro/*` files. Unknown paths serve `404.html` with a 404 status
 (there's no SPA fallback).
+
+Security headers (#232): `public/_headers` sets `nosniff`, `Referrer-Policy`,
+`Permissions-Policy`, HSTS and `X-Frame-Options: DENY` on `/*`. The
+`Content-Security-Policy-Report-Only` header is generated at build time by the `csp()`
+integration (`src/lib/cspIntegration.ts`, policy in `src/lib/csp.ts`). It hashes every
+inline `<script>` and `<style>` across all pages into one site-wide policy, because with
+View Transitions the first page's policy covers every page swapped in after it. The build
+fails if the header line goes over Cloudflare's 2,000-character limit. Astro's
+`<script>`s are kept external (`vite.build.assetsInlineLimit`): an inline module script
+makes the router insert a `data:` script the policy doesn't allow. A new third party
+needs its hosts added in `src/lib/csp.ts`. Check the console for `[Report Only]`
+violations on a PR preview (`astro preview` doesn't serve `_headers`).
