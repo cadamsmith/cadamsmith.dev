@@ -1,7 +1,7 @@
 {
 	"name": "cadamsmith-web",
 	"private": true,
-	"version": "2026.12.15",
+	"version": "2026.12.16",
 	"type": "module",
 	"scripts": {
 		"dev": "astro dev",
@@ -15,7 +15,8 @@
 		"resume:check": "cd tools/resume && gleam run -- check",
 		"prepare": "husky",
 		"observe": "node tools/observe/record.ts",
-		"lighthouse": "node tools/observe/lighthouse.ts"
+		"lighthouse": "node tools/observe/lighthouse.ts",
+		"test:e2e": "playwright test"
 	},
 	"devDependencies": {
 		"@astrojs/markdown-satteri": "^0.4.10",
@@ -30,6 +31,7 @@
 		"@iconify-json/simple-icons": "^1.2.105",
 		"@iconify-json/skill-icons": "^1.2.4",
 		"@iconify/utils": "^3.1.7",
+		"@playwright/test": "^1.66.0",
 		"@shikijs/transformers": "^4.6.0",
 		"@types/hast": "^3.0.5",
 		"@types/node": "^26.6.11",
@@ -42,7 +44,7 @@
 		"husky": "^9.1.7",
 		"jiti": "^2.7.0",
 		"lighthouse": "^13.6.0",
-		"playwright": "^1.65.2",
+		"playwright": "^1.66.0",
 		"prettier": "^3.10.1",
 		"prettier-plugin-astro": "^1.1.2",
 		"prettier-plugin-svelte": "^4.2.0",
