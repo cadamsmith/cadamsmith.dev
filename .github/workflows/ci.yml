@@ -46,6 +46,22 @@ jobs:
       - run: npm ci
       - run: npm test
 
+  # Smoke tests against the production build (#233): pages load, islands hydrate, no
+  # console errors and no third-party requests before user interaction.
+  ci_e2e:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run test:e2e
+
   # Fails when public/resume.pdf wasn't regenerated after a resume input changed.
   # CI can't render the PDF itself (the template's font is macOS-only), so it
   # compares the content and template against the stamp in tools/resume/resume.lock.

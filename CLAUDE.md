@@ -9,6 +9,7 @@ npm run dev        # Start development server
 npm run build      # Build for production (static output to dist/)
 npm run preview    # Preview production build
 npm run test       # Run Vitest unit tests
+npm run test:e2e   # Playwright smoke tests against the built site (run `npm run build` first)
 npm run lint       # Run Prettier + ESLint checks
 npm run format     # Auto-format with Prettier
 npm run check      # Astro type checking
@@ -19,6 +20,11 @@ npm run lighthouse # Lighthouse category scores (median of 3), fails below 90
 ```
 
 `npm run test`, `npm run lint`, and `npm run check` are the main quality gates.
+
+`npm run test:e2e` (`e2e/*.e2e.ts`, `playwright.config.ts`) serves `dist/` with `astro
+preview` and checks that the pages return 200 (and an unknown path 404), every island
+hydrates, and nothing logs an error or requests a third party before user interaction. It
+runs in CI as `ci_e2e`. First time locally: `npx playwright install chromium`.
 
 ### UX / performance tooling (`tools/observe/`)
 

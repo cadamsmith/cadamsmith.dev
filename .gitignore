@@ -15,3 +15,7 @@ vite.config.ts.timestamp-*
 
 # UX/perf recordings (tools/observe)
 .observe/
+
+# Playwright (e2e/)
+test-results/
+playwright-report/
