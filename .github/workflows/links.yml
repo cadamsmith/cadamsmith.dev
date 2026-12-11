@@ -28,7 +28,18 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npm run build
+
+      # Before the build: a removed video also fails the build, since its poster is
+      # fetched at build time.
+      - name: Check YouTube videos
+        id: youtube
+        continue-on-error: true
+        run: node tools/links/youtube.ts --out youtube.md
+
+      - name: Build
+        id: build
+        continue-on-error: true
+        run: npm run build
 
       # Every link in the built HTML: root-relative ones against dist/, external ones
       # over the network. Hosts that block bots (LinkedIn, npm) and placeholder domains
@@ -36,6 +47,7 @@ jobs:
       # videos, so they're checked separately below.
       - name: Check links
         id: lychee
+        if: steps.build.outcome == 'success'
         uses: lycheeverse/lychee-action@v2
         with:
           args: >-
@@ -57,15 +69,12 @@ jobs:
           fail: false
           token: ${{ github.token }}
 
-      - name: Check YouTube videos
-        id: youtube
-        continue-on-error: true
-        run: node tools/links/youtube.ts --out youtube.md
-
       - name: Open, update or close the Broken links issue
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
-          LINKS_FAILED: ${{ steps.lychee.outputs.exit_code != '0' }}
+          BUILD_FAILED: ${{ steps.build.outcome == 'failure' }}
+          LINKS_FAILED: ${{ steps.build.outcome == 'success' && steps.lychee.outputs.exit_code != '0' }}
           VIDEOS_FAILED: ${{ steps.youtube.outcome == 'failure' }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
@@ -73,7 +82,8 @@ jobs:
           issue=$(gh issue list --state open --search "in:title \"$title\"" --json number,title \
             --jq ".[] | select(.title == \"$title\") | .number" | head -n1)
 
-          if [ "$LINKS_FAILED" != true ] && [ "$VIDEOS_FAILED" != true ]; then
+          if [ "$BUILD_FAILED" != true ] && [ "$LINKS_FAILED" != true ] &&
+            [ "$VIDEOS_FAILED" != true ]; then
             echo "All links OK."
             if [ -n "$issue" ]; then
               gh issue close "$issue" --comment "All links passed in $RUN_URL."
@@ -82,10 +92,14 @@ jobs:
           fi
 
           {
-            echo "The weekly link check ([run]($RUN_URL)) found broken links. This issue is"
+            echo "The weekly link check ([run]($RUN_URL)) found problems. This issue is"
             echo "updated by each run and closed when a run comes back clean."
             if [ "$VIDEOS_FAILED" = true ]; then
               echo; echo "## YouTube videos"; echo; cat youtube.md
+            fi
+            if [ "$BUILD_FAILED" = true ]; then
+              echo; echo "## Build"; echo
+              echo "The site didn't build, so its links weren't checked. See the run's Build step."
             fi
             if [ "$LINKS_FAILED" = true ]; then
               echo; echo "## Links"; echo; cat lychee.md
