@@ -17,7 +17,7 @@ const outIndex = process.argv.indexOf('--out');
 const out = outIndex === -1 ? undefined : process.argv[outIndex + 1];
 
 const songs = readdirSync(SONGS)
-	.filter((f) => f.endsWith('.md'))
+	.filter((f) => f.endsWith('.yaml'))
 	.map((file) => {
 		const text = readFileSync(join(SONGS, file), 'utf8');
 		const field = (name: string) =>

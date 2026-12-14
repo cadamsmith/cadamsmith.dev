@@ -1,4 +1,4 @@
-//// Reads the Astro content collections (markdown files with YAML frontmatter)
+//// Reads the Astro content collections (one YAML file per entry)
 //// and the resume profile, decoding them into the typed records in `model`.
 
 import glaml.{type Node, NodeBool, NodeInt, NodeMap, NodeSeq, NodeStr}
@@ -78,7 +78,7 @@ pub fn read_projects(content_dir: String) -> Result(List(Project), String) {
 
 pub fn read_profile(path: String) -> Result(Profile, String) {
   use content <- result.try(read_file(path))
-  use root <- result.try(parse_frontmatter(content))
+  use root <- result.try(parse_yaml(content))
   Ok(Profile(
     name: get_str(root, "name"),
     headline: get_str(root, "headline"),
@@ -89,31 +89,22 @@ pub fn read_profile(path: String) -> Result(Profile, String) {
   ))
 }
 
-// --- File + frontmatter plumbing --------------------------------------------
+// --- File + YAML plumbing ---------------------------------------------------
 
-// Reads every `.md` file in a directory and returns each file's root YAML node.
+// Reads every `.yaml` file in a directory and returns each file's root YAML node.
 fn read_collection(dir: String) -> Result(List(Node), String) {
   use names <- result.try(read_dir(dir))
   names
-  |> list.filter(string.ends_with(_, ".md"))
+  |> list.filter(string.ends_with(_, ".yaml"))
   |> list.sort(string.compare)
   |> list.try_map(fn(name) {
     use content <- result.try(read_file(dir <> "/" <> name))
-    parse_frontmatter(content)
+    parse_yaml(content)
   })
 }
 
-// Takes the YAML block between the first pair of `---` fences. A plain YAML
-// file (no fences, e.g. profile.yaml) is returned as-is.
-fn frontmatter(content: String) -> String {
-  case string.split(content, "---") {
-    [_, block, ..] -> block
-    _ -> content
-  }
-}
-
-fn parse_frontmatter(content: String) -> Result(Node, String) {
-  case glaml.parse_string(frontmatter(content)) {
+fn parse_yaml(content: String) -> Result(Node, String) {
+  case glaml.parse_string(content) {
     Ok([doc, ..]) -> Ok(glaml.document_root(doc))
     Ok([]) -> Error("empty YAML document")
     Error(_) -> Error("failed to parse YAML")
