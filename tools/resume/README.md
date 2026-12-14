@@ -56,9 +56,9 @@ overflow can't be committed past the check either.
 | Resume section        | Source                                            |
 | --------------------- | ------------------------------------------------- |
 | Name / headline / contact / summary | `profile.yaml`                      |
-| Experience, Education | `../../src/content/timeline/*.md` (`bullets:` field) |
-| Skills                | `../../src/content/skills/*.md`                   |
-| Projects              | `../../src/content/projects/*.md`                 |
+| Experience, Education | `../../src/content/timeline/*.yaml` (`bullets:` field) |
+| Skills                | `../../src/content/skills/*.yaml`                   |
+| Projects              | `../../src/content/projects/*.yaml`                 |
 
 Contact links in `profile.yaml` intentionally duplicate
 `src/config/siteResources.ts`; the display name lives in the site's

@@ -3,7 +3,7 @@ import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
 const skills = defineCollection({
-	loader: glob({ pattern: '**/*.md', base: './src/content/skills' }),
+	loader: glob({ pattern: '**/*.yaml', base: './src/content/skills' }),
 	schema: z.object({
 		name: z.string(),
 		group: z.string(),
@@ -22,7 +22,7 @@ const skills = defineCollection({
 });
 
 const timeline = defineCollection({
-	loader: glob({ pattern: '**/*.md', base: './src/content/timeline' }),
+	loader: glob({ pattern: '**/*.yaml', base: './src/content/timeline' }),
 	schema: z.object({
 		title: z.string(),
 		company: z.string(),
@@ -50,7 +50,7 @@ const timeline = defineCollection({
 });
 
 const heroTags = defineCollection({
-	loader: glob({ pattern: '**/*.md', base: './src/content/heroTags' }),
+	loader: glob({ pattern: '**/*.yaml', base: './src/content/heroTags' }),
 	schema: z.object({
 		label: z.string(),
 		icon: z.string(),
@@ -64,7 +64,7 @@ const blurbs = defineCollection({
 });
 
 const songs = defineCollection({
-	loader: glob({ pattern: '**/*.md', base: './src/content/songs' }),
+	loader: glob({ pattern: '**/*.yaml', base: './src/content/songs' }),
 	schema: z.object({
 		title: z.string(),
 		artist: z.string(),
@@ -74,7 +74,7 @@ const songs = defineCollection({
 });
 
 const projects = defineCollection({
-	loader: glob({ pattern: '**/*.md', base: './src/content/projects' }),
+	loader: glob({ pattern: '**/*.yaml', base: './src/content/projects' }),
 	schema: z.object({
 		name: z.string(),
 		emoji: z.string(),

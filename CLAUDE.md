@@ -93,7 +93,7 @@ Personal portfolio site built with **Astro** + **Svelte 5** islands, deployed to
 
 ### Content & Data Flow
 
-Site content lives in `src/content/` as markdown files with YAML frontmatter, managed by **Astro content collections** (schema in `src/content.config.ts`):
+Site content lives in `src/content/`, managed by **Astro content collections** (schema in `src/content.config.ts`). Collections with prose (`posts`, `blurbs`) are markdown; the data-only ones (`skills`, `timeline`, `projects`, `songs`, `heroTags`) are one `.yaml` file per entry:
 
 - `skills/` — skill entries (name, group, order, `icon` as an Iconify name like `devicon:python`, url)
 - `timeline/` — work/education entries (title, company, group, dateRanges, location, coordinates, summary, bullets)
