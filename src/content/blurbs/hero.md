@@ -5,7 +5,7 @@ I build data platforms and the shared tooling that lets a team ship faster, and 
 
 I'm a software engineer at [UKG](https://www.ukg.com/), on the team that builds the data pipeline behind the Workforce Intelligence Hub. We use BigQuery and Dataform to turn workforce data from 10,000+ organizations into anonymized industry benchmarks.
 
-I led the project's bootstrap and I'm still the top contributor to its core repos. I designed the SQL generators behind every benchmark, built the workflow that runs them, and cut a full refresh from over 6 hours to under 1.
+I work across SQL, C#, TypeScript and Python, on anything from data models and CI to web apps. I'm at my best on the foundations of a project: working out its structure, then building the tools and patterns the rest of the team works from.
 
 Before that I was at [Auburn University Campus Web Solutions](https://cws.auburn.edu/cws), from co-op through full-time, building ASP.NET apps across the university.
 
