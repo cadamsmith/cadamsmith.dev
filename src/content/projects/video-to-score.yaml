@@ -5,3 +5,5 @@ technologies: ['Python']
 githubUrl: 'https://github.com/cadamsmith/video-to-score'
 status: 'WIP'
 order: 8
+# Hidden until it's further along.
+excludeFromSite: true
