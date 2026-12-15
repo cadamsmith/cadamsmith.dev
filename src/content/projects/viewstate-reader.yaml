@@ -1,0 +1,8 @@
+name: 'viewstate-reader'
+emoji: '🔍'
+description: "A safe, read-only decoder for ASP.NET Web Forms ViewState. It shows what a page keeps in its hidden state as JSON, without ever deserializing it, so untrusted input can't run code."
+technologies: ['C#', '.NET']
+githubUrl: 'https://github.com/cadamsmith/viewstate-reader'
+liveUrl: 'https://www.nuget.org/packages/ViewStateReader'
+liveLabel: 'NuGet'
+order: 4
