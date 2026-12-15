@@ -123,11 +123,20 @@ const whoami = [
 		<h1>Adam Smith</h1>
 
 		<p class="hero-meta">
-			{heroTags.map((tag) => (
-				<span class="hero-info-tag">
-					{tag.data.label.replace('{location}', latestWorkLocation)}
-				</span>
-			))}
+			{heroTags.map((tag) => {
+				const label = tag.data.label.replace('{location}', latestWorkLocation);
+				return (
+					<span class="hero-info-tag">
+						{tag.data.url ? (
+							<a href={tag.data.url} target="_blank" rel="noopener noreferrer">
+								{label}
+							</a>
+						) : (
+							label
+						)}
+					</span>
+				);
+			})}
 		</p>
 
 		<div class="hero-split">
@@ -306,6 +315,18 @@ const whoami = [
 		margin: 0 0 2rem;
 		color: var(--color-muted);
 		font-size: 0.95rem;
+	}
+
+	/* As quiet as the other tags; the underline marks it as a link. */
+	.hero-info-tag a {
+		color: inherit;
+		font-weight: inherit;
+		text-decoration-color: color-mix(in srgb, var(--color-muted) 60%, transparent);
+
+		&:hover {
+			color: var(--color-h);
+			text-decoration-color: currentColor;
+		}
 	}
 
 	.hero-info-tag + .hero-info-tag::before {

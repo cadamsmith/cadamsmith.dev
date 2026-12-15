@@ -56,7 +56,9 @@ const heroTags = defineCollection({
 	schema: z.object({
 		label: z.string(),
 		icon: z.string(),
-		order: z.number()
+		order: z.number(),
+		// Makes the tag a link.
+		url: z.string().optional()
 	})
 });
 
