@@ -39,6 +39,8 @@ const timeline = defineCollection({
 		bullets: z.array(z.string()).optional(),
 		// Resume-only title override, consumed only by tools/resume; the site uses `title`.
 		resumeTitle: z.string().optional(),
+		// Resume-only note shown in bold beside the title (e.g. an upcoming promotion).
+		resumeTitleNote: z.string().optional(),
 		order: z.number(),
 		url: z.string(),
 		location: z.string(),

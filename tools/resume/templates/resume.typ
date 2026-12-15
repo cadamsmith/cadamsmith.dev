@@ -54,7 +54,15 @@
     grid(
       columns: (1fr, auto),
       align: (left, right),
-      text(weight: "regular")[#role.title],
+      {
+        text(weight: "regular")[#role.title]
+        if role.title_note != "" {
+          h(7pt)
+          text(fill: muted)[|]
+          h(7pt)
+          text(weight: "bold", size: 9.5pt)[#role.title_note]
+        }
+      },
       text(fill: muted, size: 9pt)[#role.dates],
     )
     if role.summary != "" {
@@ -62,7 +70,7 @@
     }
     if role.bullets.len() > 0 {
       v(1pt)
-      set list(marker: text(fill: accent)[•], indent: 4pt, spacing: 0.55em)
+      set list(marker: text(fill: accent)[•], indent: 4pt, spacing: 0.85em)
       list(..role.bullets)
     }
   }

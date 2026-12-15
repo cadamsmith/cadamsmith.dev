@@ -103,7 +103,7 @@ Site content lives in `src/content/`, managed by **Astro content collections** (
 - `posts/` — `/writing` posts (title, description, date, updated, tags, draft)
 
 Several fields (`resumeName`, `excludeFromResume`, `excludeFromSite`, `resumeTitle`,
-`resumeTechnologies`, `resumeDescription`, `includeInResume`, `bullets`) exist for the resume generator; see
+`resumeTitleNote`, `resumeTechnologies`, `resumeDescription`, `includeInResume`, `bullets`) exist for the resume generator; see
 the comments in `src/content.config.ts`. After content changes, consider `npm run resume`.
 
 Site-wide config (social links, email, resume URL) is in `src/config/siteResources.ts`.

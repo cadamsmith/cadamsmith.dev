@@ -1,16 +1,23 @@
 title: 'Software Engineer'
+resumeTitle: 'Software Engineer II'
+resumeTitleNote: 'Promoted to Software Engineer III, effective Jan. 2027'
 company: 'UKG'
 group: 'Work'
 dateRanges:
   - startDate: '2025-06-09'
     endDate: PRESENT
-summary: "Engineer on the data pipeline team for UKG's Workforce Intelligence Hub. We build the BigQuery/Dataform pipelines that turn workforce data from 10,000+ enterprise tenants into the anonymized industry benchmarks the rest of the product draws on."
+summary: "Engineer on the data pipeline team for UKG's Workforce Intelligence Hub. We build the BigQuery/Dataform pipelines that turn workforce data from 10,000+ organizations of all sizes into the anonymized industry benchmarks the rest of the product draws on."
 bullets:
-  - 'Led the pipeline bootstrap: wrote the onboarding tutorials, shipped the first end-to-end benchmark, and became the #1 contributor in both core repos. Led a 7-engineer feature team on the People Fabric integration.'
-  - 'Designed the shared systems the team builds every benchmark on (SQL generators, a config-driven data-quality framework, a tenant registry, and the CI and pipeline-execution workflows), so new benchmarks are mostly configuration instead of copied code. Wrote most of the Claude Code skill the team uses to generate them.'
-  - 'Worked with data science and Product to find and fix data-quality issues, squaring metric rules with what Product intended: led root-cause analyses and impact-tested changes against production data before merge.'
-  - 'Designed per-tenant eligibility dates and took them from an open question to production in every benchmark. Made incremental runs rebuild peer groups, so k-anonymity thresholds are always checked against current data.'
-  - 'Delivered 10 benchmarks, including the first compensation benchmark, and was a core reviewer of teammate PRs, with a focus on data correctness and security.'
+  - "Led the pipeline's bootstrap and first benchmark. Became and remain the #1 contributor in both core repos."
+  - "Led a 7-engineer feature team through the pipeline's first connection to UKG's production data."
+  - 'Cut a full refresh of all benchmarks from over 6 hours to under 1 by sharing datasets and cutting repeat scans.'
+  - 'Designed the modular SQL generators behind every benchmark and built the config-driven data-quality framework that replaced 850 standalone check definitions, so new benchmarks are mostly configuration.'
+  - 'Built automated release gates, so new data goes live only after a candidate build passes blocking checks.'
+  - 'Built the tenant registry that determines which customers are eligible for benchmarks and from what date.'
+  - 'Delivered privacy controls that withdraw results when a peer group falls below its k-anonymity threshold.'
+  - 'Built the GitHub Actions workflow that runs the pipeline, with full, targeted, and isolated feature-branch runs.'
+  - 'Built test tooling, PR impact report automation, and most of the Claude Code skill for generating benchmarks.'
+  - 'Contributed to every benchmark the team has built and created 10 myself, including hourly pay and net hiring. Worked with data science and Product to refine metric rules and test changes against production data.'
 order: 4
 url: 'https://www.ukg.com/'
 location: 'Atlanta, GA'

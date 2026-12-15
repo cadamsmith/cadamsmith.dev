@@ -26,6 +26,8 @@ pub type TimelineEntry {
     location: String,
     // Resume-only title override; ignored by the site. Empty = use `title`.
     resume_title: String,
+    // Resume-only note shown beside the title (e.g. a promotion); empty when absent.
+    resume_title_note: String,
   )
 }
 
@@ -275,6 +277,7 @@ fn encode_role(e: TimelineEntry) -> Json {
   }
   json.object([
     #("title", json.string(title)),
+    #("title_note", json.string(e.resume_title_note)),
     #("dates", json.string(format_dates(e.date_ranges))),
     #("summary", json.string(e.summary)),
     #("bullets", json.array(e.bullets, json.string)),
