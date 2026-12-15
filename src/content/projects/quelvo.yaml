@@ -5,4 +5,7 @@ technologies: ['C#', '.NET', 'Roslyn']
 liveUrl: 'https://quelvo.dev'
 liveLabel: 'Live Site'
 status: 'WIP'
-order: 7
+order: 0
+githubUrl: 'https://github.com/cadamsmith/quelvo'
+resumeDescription: 'Open-source tool (in progress) that migrates ASP.NET apps to .NET 10 and replays traffic to compare behavior.'
+includeInResume: true

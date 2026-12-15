@@ -29,6 +29,7 @@ pub fn read_timeline(
         order: get_int(n, "order"),
         location: get_str(n, "location"),
         resume_title: get_str(n, "resumeTitle"),
+        resume_title_note: get_str(n, "resumeTitleNote"),
       )
     }),
   )
