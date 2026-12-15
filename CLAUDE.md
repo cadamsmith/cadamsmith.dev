@@ -115,7 +115,7 @@ Pages load content via `getCollection()` in Astro frontmatter — no API routes 
 - `src/pages/` — Astro file-based routing (`index.astro`, `songs.astro`, `404.astro`, `writing/`)
 - `src/pages/writing/` — the `/writing` section: post list, posts, tags and the RSS feed (`rss.xml.ts`). Its shared components and the Markdown/Shiki plugins live in `src/writing/`. Posts live in `src/content/posts/`; `draft: true` posts render only in dev. CI checks that the section, feed and posts are built and in the sitemap, and that no draft is.
 - `src/layouts/` — BaseLayout.astro (HTML shell, head + fonts + meta description, Header/Footer, View Transitions)
-- `src/components/` — Astro components (Header.astro, Footer.astro, Icon.astro)
+- `src/components/` — Astro components (Header.astro, Footer.astro, Icon.astro, QuelvoCard.astro)
 - `src/lib/components/` — Svelte 5 components used as islands (`$props()`, `$state()` runes)
 - `src/lib/types/` — TypeScript interfaces for Project, Skill, TimelineItem, plus Option/Maybe utilities
 - `src/styles/global.scss` — global SCSS with CSS custom properties (`--color-a` through `--color-l`)
@@ -165,7 +165,7 @@ the site uses change.
 
 ### Styling
 
-SCSS with CSS custom properties for the color palette: cool graphite surfaces and a single coral accent (`--color-c`, hover `--color-h`, text on accent `--color-on-accent`). Keep the accent for links, the one primary button and active states. Components use scoped `<style>` blocks. Formatting uses **tabs** (not spaces), single quotes, print width 90 — enforced by Prettier.
+SCSS with CSS custom properties for the color palette: cool graphite surfaces and a single coral accent (`--color-c`, hover `--color-h`, text on accent `--color-on-accent`). Keep the accent for links, the one primary button and active states. The one exception is the featured Quelvo card above the project grid (`src/components/QuelvoCard.astro`), which uses Quelvo's own green and red. Components use scoped `<style>` blocks. Formatting uses **tabs** (not spaces), single quotes, print width 90 — enforced by Prettier.
 
 ### Deployed environments
 

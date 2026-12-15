@@ -3,6 +3,7 @@ import { getCollection, getEntry, render } from 'astro:content';
 import { getImage } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Icon from '../components/Icon.astro';
+import QuelvoCard from '../components/QuelvoCard.astro';
 import { iconSvg } from '../lib/icons';
 import { siteResources } from '../config/siteResources';
 import SkillBadge from '../lib/components/SkillBadge.svelte';
@@ -19,12 +20,6 @@ import { extractVideoId, thumbnailUrl } from '../lib/youtube';
 import type { Skill } from '../lib/types/Skill';
 import type { TimelineItem } from '../lib/types/TimelineItem';
 import type { Project } from '../lib/types/Project';
-import {
-	computeYearsOfExperience,
-	computeExperienceBreakdown
-} from '../lib/workExperience';
-
-const now = new Date();
 
 const skillEntries = await getCollection('skills');
 const skills: Skill[] = skillEntries
@@ -57,9 +52,6 @@ const timeline: TimelineItem[] = timelineEntries
 const latestWorkLocation = timeline.find((item) => item.group === 'Work')?.location ?? '';
 
 const workItems = timeline.filter((item) => item.group === 'Work');
-const workDateRanges = workItems.flatMap((item) => item.dateRanges);
-const yearsOfWorkExperience = computeYearsOfExperience(workDateRanges, now);
-const workExperienceBreakdown = computeExperienceBreakdown(workDateRanges, now);
 
 const songEntries = await getCollection('songs', ({ data }) => data.enabled);
 const songs = (
@@ -90,6 +82,9 @@ const projects: Project[] = projectEntries
 	.filter((entry) => !entry.data.excludeFromSite)
 	.map((entry) => ({ ...entry.data }))
 	.sort((a, b) => a.order - b.order);
+// Quelvo gets its own wide card above the grid.
+const quelvo = projects.find((project) => project.name === 'quelvo');
+const gridProjects = projects.filter((project) => project !== quelvo);
 
 // The three latest posts for the Writing section (#246).
 const posts = await getPublishedPosts();
@@ -128,24 +123,11 @@ const whoami = [
 		<h1>Adam Smith</h1>
 
 		<p class="hero-meta">
-			{heroTags.map((tag) => {
-				const isYearsTag = tag.data.label.includes('{years}');
-				return (
-					<span
-						class="hero-info-tag"
-						data-tooltip={isYearsTag ? workExperienceBreakdown : undefined}
-						data-years-template={isYearsTag ? tag.data.label : undefined}
-						data-work-ranges={isYearsTag ? JSON.stringify(workDateRanges) : undefined}
-						tabindex={isYearsTag ? 0 : undefined}
-					>
-						<span class="hero-info-tag-text">
-							{tag.data.label
-								.replace('{years}', String(yearsOfWorkExperience))
-								.replace('{location}', latestWorkLocation)}
-						</span>
-					</span>
-				);
-			})}
+			{heroTags.map((tag) => (
+				<span class="hero-info-tag">
+					{tag.data.label.replace('{location}', latestWorkLocation)}
+				</span>
+			))}
 		</p>
 
 		<div class="hero-split">
@@ -196,8 +178,10 @@ const whoami = [
 	<section id="projects">
 		<h2>Projects</h2>
 
+		{quelvo && <QuelvoCard project={quelvo} />}
+
 		<ul class="project-grid">
-			{projects.map((project) => (
+			{gridProjects.map((project) => (
 				<li>
 					<ProjectCard project={project} />
 				</li>
@@ -301,37 +285,6 @@ const whoami = [
 	<MoroccoEasterEgg client:idle />
 </BaseLayout>
 
-<script>
-	import {
-		computeYearsOfExperience,
-		computeExperienceBreakdown,
-		type DateRange
-	} from '../lib/workExperience';
-
-	function refreshWorkExperience() {
-		const tag = document.querySelector<HTMLElement>('[data-work-ranges]');
-		if (!tag) return;
-
-		const rangesAttr = tag.getAttribute('data-work-ranges');
-		const template = tag.getAttribute('data-years-template');
-		if (!rangesAttr || !template) return;
-
-		const ranges = JSON.parse(rangesAttr) as DateRange[];
-		const now = new Date();
-
-		const textEl = tag.querySelector('.hero-info-tag-text');
-		if (textEl) {
-			textEl.textContent = template.replace(
-				'{years}',
-				String(computeYearsOfExperience(ranges, now))
-			);
-		}
-		tag.setAttribute('data-tooltip', computeExperienceBreakdown(ranges, now));
-	}
-
-	document.addEventListener('astro:page-load', refreshWorkExperience);
-</script>
-
 <style>
 	.hero {
 		padding-top: 2.5rem;
@@ -355,18 +308,10 @@ const whoami = [
 		font-size: 0.95rem;
 	}
 
-	.hero-info-tag {
-		position: relative;
-	}
-
 	.hero-info-tag + .hero-info-tag::before {
 		content: '·';
 		margin: 0 0.6em;
 		color: color-mix(in srgb, var(--color-muted) 60%, transparent);
-	}
-
-	.hero-info-tag[data-tooltip] {
-		cursor: help;
 	}
 
 	/* When the line wraps, leading separators look stray; use spacing instead. */
@@ -378,36 +323,6 @@ const whoami = [
 		.hero-info-tag + .hero-info-tag::before {
 			content: none;
 		}
-	}
-
-	.hero-info-tag[data-tooltip] .hero-info-tag-text {
-		text-decoration: underline dotted;
-		text-decoration-color: color-mix(in srgb, var(--color-muted) 60%, transparent);
-		text-underline-offset: 0.2em;
-	}
-
-	.hero-info-tag[data-tooltip]::after {
-		content: attr(data-tooltip);
-		position: absolute;
-		bottom: calc(100% + 0.4em);
-		left: 50%;
-		transform: translateX(-50%);
-		padding: 0.35em 0.6em;
-		background-color: var(--color-j);
-		border: 1px solid var(--color-border);
-		color: var(--color-l);
-		font-size: 0.85em;
-		border-radius: 4px;
-		white-space: nowrap;
-		opacity: 0;
-		pointer-events: none;
-		transition: opacity 0.15s ease;
-		z-index: 1;
-	}
-
-	.hero-info-tag[data-tooltip]:hover::after,
-	.hero-info-tag[data-tooltip]:focus-visible::after {
-		opacity: 1;
 	}
 
 	.hero-split {

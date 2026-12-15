@@ -1,0 +1,354 @@
+---
+/**
+ * Quelvo's featured card: full width above the project grid, in Quelvo's own colors.
+ * The exhibit is what Quelvo does: one request, both apps' answers, and only the
+ * characters that differ lit up. On hover each pair of lines slides together and back,
+ * so the matching characters overprint and the mismatches clash. No JS.
+ */
+import Icon from './Icon.astro';
+import type { Project } from '../lib/types/Project';
+
+interface Props {
+	project: Project;
+}
+
+const { project } = Astro.props;
+
+// A known change in JSON output between the two frameworks, from quelvo.dev.
+// Each line is [text, differs] segments.
+type Line = [text: string, differs: boolean][];
+const pairs: { legacy: Line; migrated: Line }[] = [
+	{
+		legacy: [
+			['"', false],
+			['I', true],
+			['nvoiceId": 1042,', false]
+		],
+		migrated: [
+			['"', false],
+			['i', true],
+			['nvoiceId": 1042,', false]
+		]
+	},
+	{
+		legacy: [
+			['"', false],
+			['I', true],
+			['ssuedOn": "', false],
+			['\\/Date(1764806400000)\\/', true],
+			['",', false]
+		],
+		migrated: [
+			['"', false],
+			['i', true],
+			['ssuedOn": "', false],
+			['2025-12-04T00:00:00', true],
+			['",', false]
+		]
+	},
+	{
+		legacy: [
+			['"', false],
+			['T', true],
+			['otal": 120.50', false]
+		],
+		migrated: [
+			['"', false],
+			['t', true],
+			['otal": 120.50', false]
+		]
+	}
+];
+---
+
+<article class="quelvo">
+	<div class="about">
+		<h3>
+			<span class="emoji" aria-hidden="true">
+				{project.emoji}
+			</span>
+			{project.name}
+		</h3>
+
+		<p class="description">{project.description}</p>
+
+		<ul class="tech" aria-label="Technologies">
+			{project.technologies.map((tech) => (
+				<li>{tech}</li>
+			))}
+			{project.status === 'WIP' && <li class="status">Still being built</li>}
+		</ul>
+
+		<div class="links">
+			{project.liveUrl && (
+				<a class="live" href={project.liveUrl} target="_blank" rel="noopener noreferrer">
+					<Icon class="iconify-icon" name="mdi:open-in-new" />
+					{project.liveLabel}
+				</a>
+			)}
+			{project.githubUrl && (
+				<a
+					class="code"
+					href={project.githubUrl}
+					target="_blank"
+					rel="noopener noreferrer"
+				>
+					<Icon class="iconify-icon" name="mdi:code-tags" />
+					Code
+				</a>
+			)}
+		</div>
+	</div>
+
+	<figure class="exhibit">
+		<div
+			role="img"
+			aria-label="The same request, answered by the old app and the migrated app. Every property name changes case, and the date comes back in a different format."
+		>
+			<p class="request">GET /Invoices/1042</p>
+			<p class="key">
+				<span class="legacy">MVC 5</span>
+				<span class="migrated">ASP.NET Core</span>
+			</p>
+			{pairs.map((pair) => (
+				<div class="pair">
+					{(['legacy', 'migrated'] as const).map((side) => (
+						<code class={side}>
+							{pair[side].map(([text, differs]) =>
+								differs ? <mark>{text}</mark> : text
+							)}
+						</code>
+					))}
+				</div>
+			))}
+		</div>
+		<figcaption>
+			The migrated app compiles, but its response changed. Quelvo catches that.
+		</figcaption>
+	</figure>
+</article>
+
+<style>
+	.quelvo {
+		--ground: #0b0d0c;
+		--paper: #121614;
+		--line: #26302a;
+		--new: #4ade80;
+		--old: #f87171;
+		--dim: #96a39b;
+
+		display: grid;
+		grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+		margin-bottom: 1rem;
+		overflow: hidden;
+		background-color: var(--ground);
+		border: 1px solid color-mix(in srgb, var(--new) 45%, var(--line));
+		border-radius: 8px;
+	}
+
+	.about {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 1.1rem;
+		padding: 2rem;
+	}
+
+	h3 {
+		display: flex;
+		align-items: center;
+		gap: 0.45em;
+		margin: 0;
+		font-family: var(--font-mono);
+		font-size: 2.25rem;
+		font-weight: 500;
+		letter-spacing: -0.04em;
+		line-height: 1;
+	}
+
+	.emoji {
+		font-size: 0.85em;
+		letter-spacing: 0;
+	}
+
+	.description {
+		margin: 0;
+		font-size: 1.08rem;
+		line-height: 1.55;
+	}
+
+	.tech {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.25rem 1rem;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+		color: var(--dim);
+		font-size: 0.85rem;
+	}
+
+	.status {
+		color: var(--new);
+	}
+
+	.links {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.6rem;
+		margin-top: auto;
+		padding-top: 0.4rem;
+	}
+
+	.links a {
+		display: inline-flex;
+		align-items: center;
+		gap: 0.4em;
+		padding: 0.5em 0.95em;
+		border: 1px solid var(--line);
+		border-radius: 6px;
+		color: var(--color-l);
+		text-decoration: none;
+		transition:
+			background-color 0.12s ease,
+			border-color 0.12s ease;
+	}
+
+	.links a:hover {
+		border-color: var(--new);
+	}
+
+	.links a:focus-visible {
+		outline: 2px solid var(--new);
+		outline-offset: 2px;
+	}
+
+	.links .live {
+		background-color: var(--new);
+		border-color: var(--new);
+		color: #06210f;
+	}
+
+	.links .live:hover {
+		background-color: #86efac;
+		border-color: #86efac;
+	}
+
+	.exhibit {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		margin: 0;
+		padding: 2rem;
+		background-color: var(--paper);
+		border-left: 1px solid var(--line);
+		font-family: var(--font-mono);
+		font-size: 0.875rem;
+	}
+
+	.request {
+		margin: 0 0 0.35rem;
+	}
+
+	.key {
+		display: flex;
+		gap: 1.25rem;
+		margin: 0 0 1.1rem;
+		font-size: 0.8rem;
+	}
+
+	.legacy {
+		--side: var(--old);
+	}
+
+	.migrated {
+		--side: var(--new);
+	}
+
+	.key span {
+		color: var(--side);
+	}
+
+	/* − and + carry the side as well as the color does. */
+	.legacy::before {
+		content: '− ';
+		color: var(--side);
+	}
+
+	.migrated::before {
+		content: '+ ';
+		color: var(--side);
+	}
+
+	.pair + .pair {
+		margin-top: 0.7rem;
+	}
+
+	code {
+		display: block;
+		font: inherit;
+		line-height: 1.6;
+		white-space: pre;
+		color: var(--dim);
+	}
+
+	mark {
+		padding: 0.1em 0;
+		border-radius: 2px;
+		background-color: color-mix(in srgb, var(--side) 20%, transparent);
+		color: var(--side);
+	}
+
+	figcaption {
+		margin-top: 1.4rem;
+		font-family: var(--font-sans);
+		font-size: 0.93rem;
+	}
+
+	@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+		.quelvo:hover .pair code {
+			animation: overprint 1.3s cubic-bezier(0.65, 0, 0.35, 1) both;
+		}
+
+		.quelvo:hover .legacy {
+			--shift: 50%;
+		}
+
+		.quelvo:hover .migrated {
+			--shift: -50%;
+		}
+
+		.quelvo:hover .pair:nth-of-type(2) code {
+			animation-delay: 0.12s;
+		}
+
+		.quelvo:hover .pair:nth-of-type(3) code {
+			animation-delay: 0.24s;
+		}
+	}
+
+	@keyframes overprint {
+		35%,
+		65% {
+			transform: translateY(var(--shift));
+		}
+	}
+
+	@media (max-width: 800px) {
+		.quelvo {
+			grid-template-columns: minmax(0, 1fr);
+		}
+
+		.about,
+		.exhibit {
+			padding: 1.5rem 1.25rem;
+		}
+
+		.exhibit {
+			border-left: 0;
+			border-top: 1px solid var(--line);
+			/* The longest line is 39 characters; keep it on one line on small phones. */
+			font-size: clamp(0.66rem, 3.1vw, 0.875rem);
+		}
+	}
+</style>
