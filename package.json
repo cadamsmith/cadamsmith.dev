@@ -1,7 +1,7 @@
 {
 	"name": "cadamsmith-web",
 	"private": true,
-	"version": "2027.01.01",
+	"version": "2027.01.02",
 	"type": "module",
 	"scripts": {
 		"dev": "astro dev",
